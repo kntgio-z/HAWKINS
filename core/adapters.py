@@ -280,7 +280,7 @@ def build_plugin_manifest(output_mode: str = "adaptive") -> str:
         "extensions": {
             "com.openai": {
                 "interface": {
-                    "displayName": "HAWKINS Engineering Team",
+                    "displayName": "HAWKINS",
                     "shortDescription": "Engineering team workflows",
                     "longDescription": "Route engineering work to focused specialist instructions with practical guardrails and verification guidance.",
                     "developerName": "HAWKINS contributors",
@@ -348,7 +348,7 @@ def render_codex_marketplace() -> dict[Path, str]:
         "plugins": [
             {
                 "name": "hawkins-engineering-team",
-                "source": {"source": "local", "path": "../.."},
+                "source": {"source": "local", "path": "./"},
                 "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
                 "category": "Developer tools",
             }
@@ -361,9 +361,10 @@ def render_codex_marketplace() -> dict[Path, str]:
                 "name": "hawkins-engineering-team",
                 "version": "2.0.0",
                 "description": "An eight-role engineering workflow plugin for coding agents.",
+                "skills": "./skills/",
                 "author": {"name": "HAWKINS contributors", "url": "https://github.com/kntgio-z/HAWKINS"},
                 "interface": {
-                    "displayName": "HAWKINS Engineering Team",
+                    "displayName": "HAWKINS",
                     "shortDescription": "Engineering team workflows",
                     "longDescription": "Route engineering work to focused specialist instructions with practical guardrails and verification guidance.",
                     "developerName": "HAWKINS contributors",
@@ -376,6 +377,7 @@ def render_codex_marketplace() -> dict[Path, str]:
             indent=2,
         ) + "\n",
         Path("assets/hawkins-logo.png"): (ROOT / "assets/hawkins-logo.png").read_bytes(),
+        Path("skills/hawkins/SKILL.md"): (ROOT / "skills/hawkins/SKILL.md").read_text(encoding="utf-8"),
     }
 
 
@@ -385,7 +387,7 @@ def render_antigravity(*, output_mode: str = "adaptive", include_guide: bool = T
     manifest = {
         "$schema": "https://antigravity.google/schemas/v1/plugin.json",
         "name": "hawkins-engineering-team",
-        "displayName": "HAWKINS Engineering Team",
+        "displayName": "HAWKINS",
         "version": "2.0.0",
         "description": "An eight-role engineering workflow with prompt routing, specialist agents, and practical guardrails.",
         "logo": "assets/hawkins-logo.png",

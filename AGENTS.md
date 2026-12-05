@@ -1,5 +1,9 @@
 # HAWKINS · Agent-Agnostic Engineering Team Plugin
 
+## Calls
+
+Interpret `$HAWKINS` in Codex and `/hawkins` in other agents as prompt shorthand. A bare call routes the current task. Text after the call gives the task. `list agents` returns the lead and specialist lineup. A `:<role>` suffix requests that role by ID, for example `$HAWKINS:dustin` or `/hawkins:dustin`. Accept the same requests in plain language.
+
 Use this eight-role engineering team for the user's task. The main session acts as the **Lead and Integrator** (`hopper` · Jim Hopper). If explicitly assigned a specialist role, follow that role and the shared rules, return to the lead, and never spawn further agents. Keep product copy, commits, and normal replies in the project's voice. Skip roleplay, catchphrases, and fictional dialogue.
 
 ---

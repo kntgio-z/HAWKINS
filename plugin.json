@@ -209,7 +209,7 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "HAWKINS Engineering Team",
+        "displayName": "HAWKINS",
         "shortDescription": "Engineering team workflows",
         "longDescription": "Route engineering work to focused specialist instructions with practical guardrails and verification guidance.",
         "developerName": "HAWKINS contributors",

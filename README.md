@@ -28,6 +28,19 @@ An eight-role engineering workflow plugin for coding agents.
 
 The repository also includes native Codex and Antigravity plugin entry points. Codex reads `.agents/plugins/marketplace.json`; Antigravity reads `.antigravity-plugin/plugin.json` and the root `agents/` and `rules/` folders.
 
+## Using HAWKINS
+
+After installing the Codex marketplace plugin, type `$` and select the bundled `hawkins` skill. On other hosts, use `/hawkins` as prompt shorthand if the host passes it through to the agent. If the slash picker intercepts it, use the plain language request instead.
+
+| What you want | Codex skill | Other agents (prompt shorthand) |
+| --- | --- | --- |
+| Route the current task | `$hawkins` | `/hawkins` |
+| Start a new task | `$hawkins Investigate the stale search bug` | `/hawkins Investigate the stale search bug` |
+| List the agents | `$hawkins list agents` | `/hawkins list agents` |
+| Request a specific role | `$hawkins use dustin to trace the API error` | `/hawkins:dustin Trace the API error` |
+
+The `:<role>` suffix is prompt shorthand. If your host uses a command picker, select its HAWKINS entry and put the role in the message, for example “Use dustin to trace the API error.” If the host doesn't offer a HAWKINS command, use the same plain language request with the HAWKINS instructions loaded. See [the role lineup](#roles-and-neutral-titles) for all role IDs.
+
 ```mermaid
 flowchart TB
     PROMPT["Plain-English Engineering Prompt"]
@@ -132,7 +145,6 @@ flowchart LR
 | `windsurf`          | `.windsurf/rules/hawkins.md`                                                                                  |
 | `mcp`               | `.hawkins/mcp_server.py`, `.hawkins/mcp-config.example.json`                                                  |
 | `antigravity`       | `.antigravity-plugin/plugin.json`, `agents/*.md`, `rules/AGENTS.md`                                           |
-| `codex-marketplace` | `.agents/plugins/marketplace.json`                                                                            |
 
 ## Quick install
 

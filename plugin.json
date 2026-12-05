@@ -1,0 +1,208 @@
+{
+  "schema_version": "1.0",
+  "name": "hawkins-engineering-team",
+  "version": "2.0.0",
+  "agent_agnostic": true,
+  "output_mode": "adaptive",
+  "description": "Agent-agnostic 8-role engineering team plugin with a zero-jargon prompt translator (middleman) optimized for ordinary prompts.",
+  "lead": {
+    "id": "hopper",
+    "character": "Jim Hopper",
+    "neutral_title": "Lead & Integrator"
+  },
+  "specialists": [
+    {
+      "id": "dustin",
+      "character": "Dustin Henderson",
+      "neutral_title": "Backend & Architecture Engineer",
+      "read_only_default": false,
+      "domain_tags": [
+        "backend",
+        "api",
+        "data",
+        "refactor",
+        "performance",
+        "integration"
+      ]
+    },
+    {
+      "id": "max",
+      "character": "Max Mayfield",
+      "neutral_title": "Frontend & Accessibility Engineer",
+      "read_only_default": false,
+      "domain_tags": [
+        "frontend",
+        "ui",
+        "ux",
+        "css",
+        "accessibility",
+        "responsive"
+      ]
+    },
+    {
+      "id": "nancy",
+      "character": "Nancy Wheeler",
+      "neutral_title": "QA & Debugging Investigator",
+      "read_only_default": false,
+      "domain_tags": [
+        "debugging",
+        "testing",
+        "qa",
+        "regression",
+        "verification"
+      ]
+    },
+    {
+      "id": "robin",
+      "character": "Robin Buckley",
+      "neutral_title": "Documentation & DX Curator",
+      "read_only_default": false,
+      "domain_tags": [
+        "docs",
+        "readme",
+        "runbook",
+        "onboarding",
+        "changelog"
+      ]
+    },
+    {
+      "id": "mike",
+      "character": "Mike Wheeler",
+      "neutral_title": "Product & Requirements Planner",
+      "read_only_default": true,
+      "domain_tags": [
+        "requirements",
+        "spec",
+        "planning",
+        "acceptance",
+        "journey"
+      ]
+    },
+    {
+      "id": "eleven",
+      "character": "Eleven",
+      "neutral_title": "Security & Privacy Reviewer",
+      "read_only_default": true,
+      "domain_tags": [
+        "security",
+        "privacy",
+        "auth",
+        "permissions",
+        "isolation"
+      ]
+    },
+    {
+      "id": "steve",
+      "character": "Steve Harrington",
+      "neutral_title": "CI & Release Reliability Engineer",
+      "read_only_default": false,
+      "domain_tags": [
+        "ci",
+        "cd",
+        "release",
+        "deploy",
+        "incident",
+        "infra"
+      ]
+    }
+  ],
+  "protocols": [
+    {
+      "id": "the_party",
+      "internal_name": "The Party",
+      "neutral_name": "Full Cross-Functional Delivery",
+      "default_posture": "coordinated-read-write",
+      "default_crew": [
+        "mike",
+        "eleven",
+        "dustin",
+        "max",
+        "nancy",
+        "steve",
+        "robin"
+      ]
+    },
+    {
+      "id": "the_upside_down",
+      "internal_name": "The Upside Down",
+      "neutral_name": "Root-Cause Investigation",
+      "default_posture": "reproduce-then-fix",
+      "default_crew": [
+        "nancy",
+        "dustin",
+        "max"
+      ]
+    },
+    {
+      "id": "code_red",
+      "internal_name": "Code Red",
+      "neutral_name": "Incident Containment",
+      "default_posture": "read-only-containment",
+      "default_crew": [
+        "steve",
+        "nancy",
+        "eleven",
+        "dustin",
+        "max",
+        "robin"
+      ]
+    },
+    {
+      "id": "the_gate",
+      "internal_name": "The Gate",
+      "neutral_name": "Release & Change Review",
+      "default_posture": "read-only",
+      "default_crew": [
+        "eleven",
+        "nancy",
+        "dustin",
+        "max"
+      ]
+    },
+    {
+      "id": "hawkins_lab",
+      "internal_name": "Hawkins Lab",
+      "neutral_name": "Isolated Experiment",
+      "default_posture": "isolated-experiment",
+      "default_crew": [
+        "dustin",
+        "nancy"
+      ]
+    },
+    {
+      "id": "walkie_talkie",
+      "internal_name": "Walkie-Talkie",
+      "neutral_name": "Structured Handoff",
+      "default_posture": "handoff",
+      "default_crew": []
+    },
+    {
+      "id": "focused_delivery",
+      "internal_name": "Focused Crew",
+      "neutral_name": "Focused Specialist Execution",
+      "default_posture": "read-write",
+      "default_crew": []
+    }
+  ],
+  "supported_targets": [
+    "universal",
+    "codex",
+    "claude",
+    "cursor",
+    "gemini",
+    "copilot",
+    "opencode",
+    "windsurf",
+    "mcp"
+  ],
+  "middleman": {
+    "entrypoint": "core/translator.py",
+    "mcp_server": "mcp_server.py",
+    "zero_jargon_optimized": true,
+    "voice_modes": [
+      "adaptive",
+      "neutral",
+      "themed"
+    ]
+  }
+}

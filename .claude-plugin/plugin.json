@@ -1,0 +1,7 @@
+{
+  "name": "hawkins-engineering-team",
+  "version": "2.0.0",
+  "description": "Agent-agnostic 8-role engineering team with a zero-jargon prompt translator middleman.",
+  "agents": "./.claude/agents",
+  "skills": "./.claude/skills"
+}

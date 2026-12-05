@@ -45,6 +45,7 @@ SUPPORTED_TARGETS = (
     "opencode",
     "windsurf",
     "mcp",
+    "antigravity",
 )
 
 
@@ -272,15 +273,27 @@ def render_windsurf(
 
 def build_plugin_manifest(output_mode: str = "adaptive") -> str:
     manifest = {
-        "schema_version": "1.0",
-        "name": "hawkins-engineering-team",
+        "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
         "version": "2.0.0",
+        "description": "Agent-agnostic 8-role engineering team plugin with a zero-jargon prompt translator (middleman) optimized for ordinary prompts.",
+        "author": {"name": "HAWKINS contributors", "url": "https://github.com/kntgio-z/HAWKINS"},
+        "extensions": {
+            "com.openai": {
+                "interface": {
+                    "displayName": "HAWKINS Engineering Team",
+                    "shortDescription": "Engineering team workflows",
+                    "longDescription": "Route engineering work to focused specialist instructions with practical guardrails and verification guidance.",
+                    "developerName": "HAWKINS contributors",
+                    "category": "Developer Tools",
+                    "capabilities": [],
+                    "logo": "./assets/hawkins-logo.png",
+                    "composerIcon": "./assets/hawkins-logo.png",
+                }
+            }
+        },
+        "name": "hawkins-engineering-team",
         "agent_agnostic": True,
         "output_mode": output_mode,
-        "description": (
-            "Agent-agnostic 8-role engineering team plugin with a zero-jargon "
-            "prompt translator (middleman) optimized for ordinary prompts."
-        ),
         "lead": {
             "id": LEAD_SPEC.id,
             "character": LEAD_SPEC.character,
@@ -327,6 +340,74 @@ def render_universal(
     return files
 
 
+def render_codex_marketplace() -> dict[Path, str]:
+    """Expose this repository's root as a Codex local marketplace plugin."""
+    marketplace = {
+        "name": "hawkins",
+        "interface": {"displayName": "HAWKINS"},
+        "plugins": [
+            {
+                "name": "hawkins-engineering-team",
+                "source": {"source": "local", "path": "../.."},
+                "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+                "category": "Developer tools",
+            }
+        ],
+    }
+    return {
+        Path(".agents/plugins/marketplace.json"): json.dumps(marketplace, indent=2) + "\n",
+        Path(".codex-plugin/plugin.json"): json.dumps(
+            {
+                "name": "hawkins-engineering-team",
+                "version": "2.0.0",
+                "description": "An eight-role engineering workflow plugin for coding agents.",
+                "author": {"name": "HAWKINS contributors", "url": "https://github.com/kntgio-z/HAWKINS"},
+                "interface": {
+                    "displayName": "HAWKINS Engineering Team",
+                    "shortDescription": "Engineering team workflows",
+                    "longDescription": "Route engineering work to focused specialist instructions with practical guardrails and verification guidance.",
+                    "developerName": "HAWKINS contributors",
+                    "category": "Developer Tools",
+                    "capabilities": [],
+                    "logo": "./assets/hawkins-logo.png",
+                    "composerIcon": "./assets/hawkins-logo.png",
+                },
+            },
+            indent=2,
+        ) + "\n",
+        Path("assets/hawkins-logo.png"): (ROOT / "assets/hawkins-logo.png").read_bytes(),
+    }
+
+
+def render_antigravity(*, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None) -> dict[Path, str | bytes]:
+    """Render a native Antigravity plugin bundle at the repository root."""
+    files: dict[Path, str] = {}
+    manifest = {
+        "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+        "name": "hawkins-engineering-team",
+        "displayName": "HAWKINS Engineering Team",
+        "version": "2.0.0",
+        "description": "An eight-role engineering workflow with prompt routing, specialist agents, and practical guardrails.",
+        "logo": "assets/hawkins-logo.png",
+        "suggestedPrompts": ["Help me plan and implement a cross-cutting feature", "Investigate this bug and verify the fix", "Review this change for release readiness"],
+        "author": {"name": "HAWKINS contributors", "url": "https://github.com/kntgio-z/HAWKINS"},
+        "repository": "https://github.com/kntgio-z/HAWKINS",
+        "license": "MIT",
+        "keywords": ["engineering", "agents", "workflow", "code-review"],
+    }
+    files[Path(".antigravity-plugin/plugin.json")] = json.dumps(manifest, indent=2) + "\n"
+    parsed = parse_agents_md(agents_path)
+    if include_guide:
+        files[Path("rules/AGENTS.md")] = _guide_for_mode(output_mode, agents_path)
+    files[Path("agents/hopper.md")] = f"---\nname: hopper\ndescription: Lead & Integrator: scopes and coordinates engineering work.\n---\n\n{parsed['lead']}\n"
+    for role_id in SPECIALISTS:
+        spec = SPECIALISTS[role_id]
+        desc = _role_description(role_id, output_mode)
+        body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
+        files[Path("agents") / f"{role_id}.md"] = f"---\nname: {role_id}\ndescription: {desc}\n---\n\n{body}\n"
+    return files
+
+
 def render_mcp(
     *, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None
 ) -> dict[Path, str]:
@@ -359,6 +440,8 @@ RENDERERS = {
     "opencode": render_opencode,
     "windsurf": render_windsurf,
     "mcp": render_mcp,
+    "antigravity": render_antigravity,
+    "codex-marketplace": lambda **_: render_codex_marketplace(),
 }
 
 
@@ -368,7 +451,7 @@ def render_targets(
     output_mode: str = "adaptive",
     include_guide: bool = True,
     agents_path: Path | None = None,
-) -> dict[Path, str]:
+) -> dict[Path, str | bytes]:
     """Render one or more targets into a merged relative-path -> content map."""
     expanded: list[str] = []
     for t in targets:
@@ -379,7 +462,7 @@ def render_targets(
         else:
             raise ValueError(f"Unknown target '{t}'. Choose from: {', '.join(SUPPORTED_TARGETS)}, all")
 
-    merged: dict[Path, str] = {}
+    merged: dict[Path, str | bytes] = {}
     for target in dict.fromkeys(expanded):
         rendered = RENDERERS[target](
             output_mode=output_mode,
@@ -387,4 +470,6 @@ def render_targets(
             agents_path=agents_path,
         )
         merged.update(rendered)
+    if len(set(expanded)) == 1 and "antigravity" in expanded:
+        merged[Path("assets/hawkins-logo.png")] = (ROOT / "assets/hawkins-logo.png").read_bytes()
     return merged

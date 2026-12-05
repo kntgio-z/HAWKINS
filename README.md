@@ -1,12 +1,8 @@
 <div align="center">
 
-```text
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-     █  █  ▄▀▀▄  █   █  █ ▄▀  ▀█▀  █▄  █  ▄▀▀▀
-     █▀▀█  █▀▀█  █ █ █  █▀▄    █   █ ▀▄█   ▀▀▄
-     █  █  █  █  ▀▄▀▄▀  █  █  ▄█▄  █   █  ▄▄▄▀
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-```
+<img src="assets/hawkins-logo.png" alt="HAWKINS plugin logo" width="160">
+
+# HAWKINS
 
 [![GitHub Release](https://img.shields.io/github/v/release/kntgio-z/HAWKINS?style=flat-square&color=991b1b&labelColor=09090b)](https://github.com/kntgio-z/HAWKINS/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/kntgio-z/HAWKINS/test.yml?style=flat-square&label=tests&labelColor=09090b)](https://github.com/kntgio-z/HAWKINS/actions)
@@ -17,9 +13,7 @@
 
 </div>
 
-# HAWKINS · Agent-Agnostic Engineering Team Plugin
-
-An eight-role engineering workflow plugin for coding agents. 
+An eight-role engineering workflow plugin for coding agents.
 
 ## How it works
 
@@ -30,7 +24,9 @@ An eight-role engineering workflow plugin for coding agents.
    - `neutral`: hides themed names in all user-facing output.
    - `themed`: allows concise coordination labels without roleplay.
 3. **Single source of truth (`AGENTS.md`, `core/schema.py`)**  
-   `setup_plugin.py` and `core/adapters.py` compile the canonical role definitions and translator rules into native files for nine agent harnesses.
+   `setup_plugin.py` and `core/adapters.py` compile the canonical role definitions and translator rules into native files for supported agent harnesses.
+
+The repository also includes native Codex and Antigravity plugin entry points. Codex reads `.agents/plugins/marketplace.json`; Antigravity reads `.antigravity-plugin/plugin.json` and the root `agents/` and `rules/` folders.
 
 ```mermaid
 flowchart TB
@@ -124,17 +120,19 @@ flowchart LR
     class MD,AGENTS,MCP muted
 ```
 
-| Target      | Generated files                                                                                               |
-| ----------- | ------------------------------------------------------------------------------------------------------------- |
-| `universal` | `AGENTS.md`, `.hawkins/plugin.json`                                                                           |
-| `codex`     | `AGENTS.md`, `.codex/agents/*.toml`                                                                           |
-| `claude`    | `CLAUDE.md`, `.claude/agents/*.md`, `.claude/skills/hawkins-middleman/SKILL.md`, `.claude-plugin/plugin.json` |
-| `cursor`    | `.cursor/rules/hawkins-middleman.mdc`, `.cursor/rules/hawkins-specialists.mdc`, `.cursor/agents/*.md`         |
-| `gemini`    | `GEMINI.md`, `.gemini/agents/*.md`                                                                            |
-| `copilot`   | `.github/copilot-instructions.md`, `.github/agents/*.agent.md`                                                |
-| `opencode`  | `AGENTS.md`, `.opencode/agents/*.md`                                                                          |
-| `windsurf`  | `.windsurf/rules/hawkins.md`                                                                                  |
-| `mcp`       | `.hawkins/mcp_server.py`, `.hawkins/mcp-config.example.json`                                                  |
+| Target              | Generated files                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `universal`         | `AGENTS.md`, `.hawkins/plugin.json`                                                                           |
+| `codex`             | `AGENTS.md`, `.codex/agents/*.toml`                                                                           |
+| `claude`            | `CLAUDE.md`, `.claude/agents/*.md`, `.claude/skills/hawkins-middleman/SKILL.md`, `.claude-plugin/plugin.json` |
+| `cursor`            | `.cursor/rules/hawkins-middleman.mdc`, `.cursor/rules/hawkins-specialists.mdc`, `.cursor/agents/*.md`         |
+| `gemini`            | `GEMINI.md`, `.gemini/agents/*.md`                                                                            |
+| `copilot`           | `.github/copilot-instructions.md`, `.github/agents/*.agent.md`                                                |
+| `opencode`          | `AGENTS.md`, `.opencode/agents/*.md`                                                                          |
+| `windsurf`          | `.windsurf/rules/hawkins.md`                                                                                  |
+| `mcp`               | `.hawkins/mcp_server.py`, `.hawkins/mcp-config.example.json`                                                  |
+| `antigravity`       | `.antigravity-plugin/plugin.json`, `agents/*.md`, `rules/AGENTS.md`                                           |
+| `codex-marketplace` | `.agents/plugins/marketplace.json`                                                                            |
 
 ## Quick install
 
@@ -167,6 +165,16 @@ Existing scripts calling `setup_hawkins.py` remain supported and default to `--t
 python3 setup_hawkins.py ~/projects/my-app --upgrade
 python3 setup_hawkins.py ~/projects/my-app --upgrade --apply
 ```
+
+### Install this repository as a plugin
+
+**Codex:** add this repository as a marketplace source (Codex CLI: `codex plugin marketplace add kntgio-z/HAWKINS`), then install `hawkins-engineering-team` from the `hawkins` marketplace. For a local checkout, add the repository folder as a local marketplace source in Codex. The included `.agents/plugins/marketplace.json` catalogs this repository root as the plugin.
+
+**Claude Code:** add the GitHub repository as a marketplace with `/plugin marketplace add kntgio-z/HAWKINS`, then install `hawkins-engineering-team`. Claude's marketplace format is also recognized from this repository's `.agents/plugins/marketplace.json`; the generated Claude-specific files remain available through `python3 setup_plugin.py <project> --target claude --apply`.
+
+**Antigravity:** install from the repository URL or local checkout with `agy plugin install <path-or-repository>`. Validate with `agy plugin validate .`. Its manifest is `.antigravity-plugin/plugin.json`; plugin instructions and agents are in `rules/` and `agents/`.
+
+The same repo includes setup adapters for Cursor, Gemini CLI, GitHub Copilot, OpenCode, Windsurf and MCP. Use the command below to generate their native files in a target project.
 
 ### Existing instruction files
 

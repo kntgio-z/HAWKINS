@@ -108,7 +108,7 @@ def main(argv: list[str] | None = None, *, default_target: str = "universal") ->
         include_guide=not args.roles_only,
     )
 
-    pending: list[tuple[Path, str]] = []
+    pending: list[tuple[Path, str | bytes]] = []
     conflicts: list[Path] = []
     guide = project / "AGENTS.md"
     previous = LEGACY
@@ -139,7 +139,8 @@ def main(argv: list[str] | None = None, *, default_target: str = "universal") ->
         if _is_redirected(project, rel):
             conflicts.append(rel)
         elif path.exists():
-            if not path.is_file() or path.read_bytes().replace(b"\r\n", b"\n") != content.encode("utf-8"):
+            expected = content if isinstance(content, bytes) else content.encode("utf-8")
+            if not path.is_file() or path.read_bytes().replace(b"\r\n", b"\n") != expected:
                 conflicts.append(rel)
             else:
                 print("Unchanged", rel)
@@ -171,7 +172,7 @@ def main(argv: list[str] | None = None, *, default_target: str = "universal") ->
                 moved.append((target_backup, project / rel))
         for path, content in pending:
             path.parent.mkdir(parents=True, exist_ok=True)
-            with path.open("x", encoding="utf-8", newline="\n") as stream:
+            with path.open("xb" if isinstance(content, bytes) else "x", **({} if isinstance(content, bytes) else {"encoding": "utf-8", "newline": "\n"})) as stream:
                 created.append(path)
                 stream.write(content)
     except (OSError, KeyboardInterrupt):

@@ -1,0 +1,20 @@
+{
+  "name": "hawkins",
+  "interface": {
+    "displayName": "HAWKINS"
+  },
+  "plugins": [
+    {
+      "name": "hawkins-engineering-team",
+      "source": {
+        "source": "local",
+        "path": "../.."
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer tools"
+    }
+  ]
+}

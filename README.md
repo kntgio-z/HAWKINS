@@ -1,90 +1,191 @@
+<div align="center">
+
+```text
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+     █  █  ▄▀▀▄  █   █  █ ▄▀  ▀█▀  █▄  █  ▄▀▀▀
+     █▀▀█  █▀▀█  █ █ █  █▀▄    █   █ ▀▄█   ▀▀▄
+     █  █  █  █  ▀▄▀▄▀  █  █  ▄█▄  █   █  ▄▄▄▀
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+
+[![GitHub Release](https://img.shields.io/github/v/release/kntgio-z/HAWKINS?style=flat-square&color=991b1b&labelColor=09090b)](https://github.com/kntgio-z/HAWKINS/releases)
+[![Tests](https://img.shields.io/github/actions/workflow/status/kntgio-z/HAWKINS/test.yml?style=flat-square&label=tests&labelColor=09090b)](https://github.com/kntgio-z/HAWKINS/actions)
+[![License](https://img.shields.io/github/license/kntgio-z/HAWKINS?style=flat-square&color=18181b&labelColor=09090b)](https://github.com/kntgio-z/HAWKINS/blob/main/LICENSE)
+[![Last Commit](https://img.shields.io/github/last-commit/kntgio-z/HAWKINS?style=flat-square&color=18181b&labelColor=09090b)](https://github.com/kntgio-z/HAWKINS/commits/main)
+[![GitHub Stars](https://img.shields.io/github/stars/kntgio-z/HAWKINS?style=flat-square&color=18181b&labelColor=09090b)](https://github.com/kntgio-z/HAWKINS/stargazers)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-18181b?style=flat-square&logo=python&logoColor=white&labelColor=09090b)](#quick-install)
+
+</div>
+
 # HAWKINS · Agent-Agnostic Engineering Team Plugin
 
-An eight-role engineering workflow plugin that runs across any major coding agent and includes a **zero-jargon prompt translator (middleman)**—so users can type completely normal engineering prompts without ever mentioning Hawkins characters, locations, objects, or protocol names.
+An eight-role engineering workflow plugin for coding agents. 
 
-## What changed in this plugin architecture
+## How it works
 
-1. **Zero-Jargon Translator / Middleman (`Step 0` + `core/translator.py` + `mcp_server.py`)**
-   - Intercepts ordinary prompts like *"old search results overwrite newer ones"* or *"revoked guests can still export CSVs"* and silently maps them to the right workflow posture, smallest specialist crew, implicit invariants, and verification checks.
-   - **Adaptive Output Mirroring (default):** If the user's prompt does not mention Hawkins terms, all character and protocol names stay strictly internal—user-facing responses use clean engineering titles (`Backend`, `Frontend & Accessibility`, `QA & Debugging`, `Security`, `CI & Release`, `Product Spec`, `Docs`). If the user explicitly uses Hawkins names, concise coordination labels are allowed (still with zero roleplay).
-   - Configurable voice modes: `--output-mode adaptive` (default), `--output-mode neutral` (never expose theme terms), or `--output-mode themed`.
-2. **True Agent-Agnostic Adapters (`setup_plugin.py` + `core/adapters.py`)**
-   - Single canonical source of truth (`AGENTS.md` + `core/schema.py`) rendered into native formats for **9 targets**:
-     - `universal` — `AGENTS.md` + `.hawkins/plugin.json`
-     - `codex` — `AGENTS.md` + `.codex/agents/*.toml`
-     - `claude` — `CLAUDE.md` + `.claude/agents/*.md` + `.claude/skills/hawkins-middleman/SKILL.md` + `.claude-plugin/plugin.json`
-     - `cursor` — `.cursor/rules/hawkins-middleman.mdc` + `.cursor/rules/hawkins-specialists.mdc` + `.cursor/agents/*.md`
-     - `gemini` — `GEMINI.md` + `.gemini/agents/*.md`
-     - `copilot` — `.github/copilot-instructions.md` + `.github/agents/*.agent.md`
-     - `opencode` — `AGENTS.md` + `.opencode/agents/*.md`
-     - `windsurf` — `.windsurf/rules/hawkins.md`
-     - `mcp` — `.hawkins/mcp_server.py` (zero-dependency Python stdlib JSON-RPC 2.0 MCP server) + `.hawkins/mcp-config.example.json`
+1. **Silent translation (`Step 0`, `core/translator.py`, `mcp_server.py`)**  
+   Plain prompts such as _"old search results overwrite newer ones"_ or _"revoked guests can still export CSVs"_ are mapped internally to a workflow posture, minimal specialist crew, invariants, and verification checks.
+2. **Adaptive output mirroring**
+   - `adaptive` (default): keeps character and protocol names internal unless the user introduces them; user-facing output uses plain titles (`Backend`, `Frontend & Accessibility`, `QA & Debugging`, `Security`, `CI & Release`, `Product Spec`, `Docs`).
+   - `neutral`: hides themed names in all user-facing output.
+   - `themed`: allows concise coordination labels without roleplay.
+3. **Single source of truth (`AGENTS.md`, `core/schema.py`)**  
+   `setup_plugin.py` and `core/adapters.py` compile the canonical role definitions and translator rules into native files for nine agent harnesses.
 
-## Internal roles & neutral equivalents
+```mermaid
+flowchart TB
+    PROMPT["Plain-English Engineering Prompt"]
+    MID["Step 0 · Translator (Middleman)<br/>core/translator.py · mcp_server.py"]
+    LEAD["Lead & Integrator (hopper)<br/>Scope · Disjoint ownership · Verification"]
 
-| Internal ID | Character (internal) | Neutral engineering title | Primary focus |
-| --- | --- | --- | --- |
-| `hopper` | Jim Hopper | Lead & Integrator | Intent translation, scoping, delegation, integration, final proof |
-| `dustin` | Dustin Henderson | Backend & Architecture Engineer | Business logic, APIs, data access, performance, refactoring |
-| `max` | Max Mayfield | Frontend & Accessibility Engineer | UI components, responsive layout, interaction states, a11y |
-| `nancy` | Nancy Wheeler | QA & Debugging Investigator | Minimal repros, root-cause tracing, deterministic regression tests |
-| `robin` | Robin Buckley | Documentation & DX Curator | READMEs, onboarding, API references, runbooks, release notes |
-| `mike` | Mike Wheeler | Product & Requirements Planner | User journeys, scope boundaries, acceptance criteria (read-only default) |
-| `eleven` | Eleven | Security & Privacy Reviewer | AuthZ, tenant isolation, PII/log exposure, trust boundaries (read-only default) |
-| `steve` | Steve Harrington | CI & Release Reliability Engineer | Pipelines, build drift, rollout health, incident recovery |
+    subgraph RO["Read-Only Review"]
+        direction LR
+        MIKE["Product Spec<br/>mike"]
+        ELEVEN["Security & Privacy<br/>eleven"]
+    end
 
-## Quick install (Python 3.10+, stdlib only)
+    subgraph IMPL["Implementation"]
+        direction LR
+        DUSTIN["Backend & Arch<br/>dustin"]
+        MAX["Frontend & A11y<br/>max"]
+    end
 
-Extract the plugin outside your target repository. Every install command defaults to **dry-run preview**; add `--apply` to write files.
+    subgraph VERIFY["Verification & Ops"]
+        direction LR
+        NANCY["QA & Debugging<br/>nancy"]
+        STEVE["CI & Release<br/>steve"]
+        ROBIN["Docs & DX<br/>robin"]
+    end
 
-### Install for one or more harnesses
+    VOICE["Output Mirror<br/>adaptive | neutral | themed"]
+
+    PROMPT --> MID --> LEAD
+    LEAD --> RO
+    LEAD --> IMPL
+    LEAD --> VERIFY
+    RO -.-> IMPL
+    IMPL -.-> VERIFY
+    VERIFY --> LEAD --> VOICE
+
+    classDef accent fill:#7f1d1d,stroke:#b91c1c,stroke-width:1.5px,color:#f4f4f5
+    classDef dark fill:#18181b,stroke:#52525b,stroke-width:1px,color:#f4f4f5
+    classDef muted fill:#27272a,stroke:#52525b,stroke-width:1px,color:#e4e4e7
+
+    class MID,LEAD accent
+    class PROMPT,VOICE dark
+    class MIKE,ELEVEN,DUSTIN,MAX,NANCY,STEVE,ROBIN muted
+```
+
+### Routing examples
+
+| Prompt pattern                         | Neutral protocol | Default posture               | Minimal crew                                                       |
+| -------------------------------------- | ---------------- | ----------------------------- | ------------------------------------------------------------------ |
+| Live outage or regression after deploy | `incident`       | Read-only containment first   | `steve` → `nancy` → `eleven` → `dustin`/`max` → `robin`            |
+| Race condition or flaky bug            | `root_cause`     | Reproduce first, minimal fix  | `nancy` → `dustin`/`max` → `nancy`                                 |
+| Pre-merge PR audit                     | `release_review` | Strictly read-only            | `eleven` + `nancy` + `dustin` + `max`                              |
+| Benchmark or prototype                 | `experiment`     | Isolated from production path | `dustin`/`max` → `nancy`                                           |
+| Cross-cutting feature build            | `full_delivery`  | Staged handoffs across roles  | `mike` + `eleven` → `dustin` + `max` → `nancy` + `steve` + `robin` |
+
+## Roles and neutral titles
+
+| Internal ID | Character (internal) | Neutral title                     | Default access | Primary focus                                                      |
+| ----------- | -------------------- | --------------------------------- | -------------- | ------------------------------------------------------------------ |
+| `hopper`    | Jim Hopper           | Lead & Integrator                 | Coordinator    | Intent translation, scoping, delegation, integration, final proof  |
+| `dustin`    | Dustin Henderson     | Backend & Architecture Engineer   | Read-write     | Business logic, APIs, data access, performance, refactoring        |
+| `max`       | Max Mayfield         | Frontend & Accessibility Engineer | Read-write     | UI components, responsive layout, interaction states, a11y         |
+| `nancy`     | Nancy Wheeler        | QA & Debugging Investigator       | Read-write     | Minimal repros, root-cause tracing, deterministic regression tests |
+| `robin`     | Robin Buckley        | Documentation & DX Curator        | Read-write     | READMEs, onboarding, API references, runbooks, release notes       |
+| `mike`      | Mike Wheeler         | Product & Requirements Planner    | Read-only      | User journeys, scope boundaries, acceptance criteria               |
+| `eleven`    | Eleven               | Security & Privacy Reviewer       | Read-only      | AuthZ, tenant isolation, PII/log exposure, trust boundaries        |
+| `steve`     | Steve Harrington     | CI & Release Reliability Engineer | Read-write     | Pipelines, build drift, rollout health, incident recovery          |
+
+## Supported targets
+
+```mermaid
+flowchart LR
+    SRC["Canonical Source<br/>AGENTS.md<br/>core/schema.py<br/>core/translator.py"]
+    BUILD["setup_plugin.py<br/>core/adapters.py"]
+
+    MD["Instruction-File Hosts<br/>universal · opencode · windsurf"]
+    AGENTS["Subagent-Capable Hosts<br/>codex · claude · cursor · gemini · copilot"]
+    MCP["MCP Stdio Server<br/>mcp (.hawkins/mcp_server.py)"]
+
+    SRC --> BUILD
+    BUILD --> MD
+    BUILD --> AGENTS
+    BUILD --> MCP
+
+    classDef accent fill:#7f1d1d,stroke:#b91c1c,stroke-width:1.5px,color:#f4f4f5
+    classDef dark fill:#18181b,stroke:#52525b,stroke-width:1px,color:#f4f4f5
+    classDef muted fill:#27272a,stroke:#52525b,stroke-width:1px,color:#e4e4e7
+
+    class BUILD accent
+    class SRC dark
+    class MD,AGENTS,MCP muted
+```
+
+| Target      | Generated files                                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------- |
+| `universal` | `AGENTS.md`, `.hawkins/plugin.json`                                                                           |
+| `codex`     | `AGENTS.md`, `.codex/agents/*.toml`                                                                           |
+| `claude`    | `CLAUDE.md`, `.claude/agents/*.md`, `.claude/skills/hawkins-middleman/SKILL.md`, `.claude-plugin/plugin.json` |
+| `cursor`    | `.cursor/rules/hawkins-middleman.mdc`, `.cursor/rules/hawkins-specialists.mdc`, `.cursor/agents/*.md`         |
+| `gemini`    | `GEMINI.md`, `.gemini/agents/*.md`                                                                            |
+| `copilot`   | `.github/copilot-instructions.md`, `.github/agents/*.agent.md`                                                |
+| `opencode`  | `AGENTS.md`, `.opencode/agents/*.md`                                                                          |
+| `windsurf`  | `.windsurf/rules/hawkins.md`                                                                                  |
+| `mcp`       | `.hawkins/mcp_server.py`, `.hawkins/mcp-config.example.json`                                                  |
+
+## Quick install
+
+Requires Python 3.10+ (standard library only). Extract the plugin outside your target repository. Commands default to dry-run preview; pass `--apply` to write files.
 
 ```sh
 # Universal (AGENTS.md + manifest)
 python3 setup_plugin.py ~/projects/my-app --apply
 
-# Claude Code (CLAUDE.md + subagents + middleman skill + plugin manifest)
+# Claude Code
 python3 setup_plugin.py ~/projects/my-app --target claude --apply
 
-# Codex CLI (AGENTS.md + .codex/agents/*.toml)
+# Codex CLI
 python3 setup_plugin.py ~/projects/my-app --target codex --apply
 
-# Multiple harnesses at once (e.g. Codex + Claude + Cursor + MCP server)
+# Multiple harnesses at once
 python3 setup_plugin.py ~/projects/my-app --target codex,claude,cursor,mcp --apply
 
-# Strict neutral mode (never surface Hawkins labels even if referenced internally)
+# All targets in strict neutral mode
 python3 setup_plugin.py ~/projects/my-app --target all --output-mode neutral --apply
 ```
 
 On Windows PowerShell, substitute `py -3` for `python3`.
 
-### Backwards-compatible Codex wrapper & upgrade
+### Codex wrapper and upgrades
 
-Existing scripts calling `setup_hawkins.py` continue to work unchanged (defaulting to `--target codex`):
+Existing scripts calling `setup_hawkins.py` remain supported and default to `--target codex`:
 
 ```sh
 python3 setup_hawkins.py ~/projects/my-app --upgrade
 python3 setup_hawkins.py ~/projects/my-app --upgrade --apply
 ```
 
-### Existing project instructions
+### Existing instruction files
 
-If your repository already has an `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`, the installer stops before writing any files. Merge the relevant sections manually and rerun with `--roles-only --apply`.
+If your repository already has an `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`, the installer exits without writing. Merge the desired sections manually, then run with `--roles-only --apply`.
 
-## Using the Middleman via CLI or MCP
+## CLI and MCP usage
 
 ### CLI preview
 
-Test how any plain-English prompt is classified and routed:
+Inspect how a plain-English prompt is classified and routed:
 
 ```sh
 python3 -m core.translator "The checkout button double-submits on mobile at 360px"
 python3 -m core.translator "Review my PR against main without editing files" --format json
 ```
 
-### MCP server (works with any MCP-capable host)
+### MCP server
 
-Install with `--target mcp --apply`, then register `.hawkins/mcp_server.py` in your host's MCP config (see `.hawkins/mcp-config.example.json`):
+Install with `--target mcp --apply`, then register `.hawkins/mcp_server.py` in your MCP client (see `.hawkins/mcp-config.example.json`):
 
 ```json
 {
@@ -97,23 +198,34 @@ Install with `--target mcp --apply`, then register `.hawkins/mcp_server.py` in y
 }
 ```
 
-Exposed MCP tools:
-- `translate_prompt` — Middleman classifier & brief generator for plain-English prompts
-- `get_specialist_profile` — Loads any specialist profile by internal id (`dustin`) or neutral alias (`backend`)
-- `get_protocol_playbook` — Loads workflow checklists by neutral name (`incident`, `root_cause`, `release_review`, `experiment`, `full_delivery`) or internal id
-- `de_theme_text` — Neutralizes any Hawkins references into plain engineering titles
+Exposed tools:
 
-## Optional supervisor integrations
+- `translate_prompt` — classifies a plain-English prompt and generates a routing brief
+- `get_specialist_profile` — loads a role by internal ID (`dustin`) or neutral alias (`backend`)
+- `get_protocol_playbook` — loads checklists by neutral name (`incident`, `root_cause`, `release_review`, `experiment`, `full_delivery`) or internal ID
+- `de_theme_text` — replaces Hawkins references with plain engineering titles
 
-Shared rules 1 and 2 remain standalone and optional:
-- **Code structure (Rule 1):** Works standalone or alongside [Ponytail](https://github.com/DietrichGebert/ponytail).
-- **Frontend & UI quality (Rule 2):** Works standalone or alongside [Impeccable](https://github.com/pbakaus/impeccable).
-- Neither tool is bundled, silently installed, or required.
+## Optional integrations
 
-## Verify the plugin
+Shared rules 1 and 2 work standalone and do not bundle or require external tools:
 
-Run the offline test suite (uses temporary directories, zero network calls):
+- **Code structure (Rule 1):** compatible with [Ponytail](https://github.com/DietrichGebert/ponytail).
+- **Frontend & UI quality (Rule 2):** compatible with [Impeccable](https://github.com/pbakaus/impeccable).
+
+## Verification
+
+Run the offline test suite (uses temporary directories, no network access):
 
 ```sh
 python3 -m unittest discover -s tests -v
 ```
+
+---
+
+<div align="center">
+
+```text
+───────────────────────  (( ◉ ))  OVER AND OUT  ───────────────────────
+```
+
+</div>

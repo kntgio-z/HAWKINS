@@ -23,3 +23,5 @@ dist/
 .vscode/
 .DS_Store
 Thumbs.db
+.hawkins-workflow.sqlite3*
+production-readiness/

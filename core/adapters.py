@@ -60,11 +60,14 @@ def parse_codex_toml(toml_text: str) -> dict[str, str]:
         raise ValueError("Invalid Codex TOML structure")
     if '"""' in body_m.group(1):
         raise ValueError("Unescaped triple quotes inside developer_instructions")
-    return {
+    parsed = {
         "name": name_m.group(1),
         "description": json.loads(f'"{desc_m.group(1)}"'),
         "developer_instructions": body_m.group(1),
     }
+    if re.search(r'^sandbox_mode = "read-only"$', toml_text[:body_m.start()], re.M):
+        parsed["sandbox_mode"] = "read-only"
+    return parsed
 
 
 def _voice_banner(output_mode: str) -> str:
@@ -114,9 +117,10 @@ def render_codex(
         body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
         if '"""' in body:
             raise ValueError(f"Triple quotes not permitted in instructions for {role_id}")
+        sandbox = 'sandbox_mode = "read-only"\n' if SPECIALISTS[role_id].read_only_default else ""
         toml_text = (
             f'name = "{role_id}"\n'
-            f'description = {json.dumps(desc)}\n'
+            f'description = {json.dumps(desc)}\n{sandbox}'
             f'developer_instructions = """\n{body}\n"""\n'
         )
         if parse_codex_toml(toml_text)["developer_instructions"].strip() != body:
@@ -159,9 +163,10 @@ def render_claude(
     )
     files[Path(".claude/skills/hawkins-middleman/SKILL.md")] = skill_md
 
+    canonical = load_manifest()
     plugin_manifest = {
-        "name": "hawkins-engineering-team",
-        "version": "2.0.0",
+        "name": canonical["name"],
+        "version": canonical["version"],
         "description": "Agent-agnostic 8-role engineering team with a zero-jargon prompt translator middleman.",
         "agents": "./.claude/agents",
         "skills": "./.claude/skills",
@@ -248,11 +253,9 @@ def render_opencode(
     for role_id, spec in SPECIALISTS.items():
         desc = _role_description(role_id, output_mode)
         body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
-        permission_block = (
-            "permission:\n  edit: deny\n  write: deny\n"
-            if spec.read_only_default
-            else ""
-        )
+        permission_block = "permission:\n  external_directory: deny\n"
+        if spec.read_only_default:
+            permission_block += "  edit: deny\n  write: deny\n  bash: deny\n  task: deny\n"
         files[Path(".opencode/agents") / f"{role_id}.md"] = (
             f"---\ndescription: {json.dumps(desc)}\nmode: subagent\n{permission_block}---\n\n{body}\n"
         )
@@ -271,83 +274,90 @@ def render_windsurf(
     return files
 
 
+def load_manifest() -> dict:
+    """Reject incompatible source metadata before rendering any installer output."""
+    manifest = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != "1.0":
+        raise ValueError("plugin.json requires schema_version 1.0")
+    for key in ("name", "version", "description"):
+        if not isinstance(manifest.get(key), str) or not manifest[key].strip():
+            raise ValueError(f"plugin.json requires a nonempty {key}")
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?", manifest["version"]):
+        raise ValueError("plugin.json version must be a semantic version")
+    if manifest.get("$schema") != "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json":
+        raise ValueError("plugin.json uses an unsupported schema")
+    if manifest.get("supported_targets") != list(SUPPORTED_TARGETS):
+        raise ValueError("plugin.json supported_targets must match installer targets")
+    if manifest.get("agent_agnostic") is not True or manifest.get("output_mode") != "adaptive":
+        raise ValueError("plugin.json requires adaptive agent-agnostic defaults")
+    try:
+        lead = {key: getattr(LEAD_SPEC, key) for key in ("id", "character", "neutral_title")}
+        if manifest["lead"] != lead:
+            raise ValueError("plugin.json lead differs from the routing schema")
+        specialists = [
+            {"id": role.id, "character": role.character, "neutral_title": role.neutral_title,
+             "read_only_default": role.read_only_default, "domain_tags": list(role.domain_tags)}
+            for role in SPECIALISTS.values()
+        ]
+        protocols = [
+            {"id": protocol.id, "internal_name": protocol.hawkins_name,
+             "neutral_name": protocol.neutral_name, "default_posture": protocol.default_posture,
+             "default_crew": list(protocol.default_crew)}
+            for protocol in PROTOCOLS.values()
+        ]
+        if manifest["specialists"] != specialists or manifest["protocols"] != protocols:
+            raise ValueError("plugin.json specialists or protocols differ from the routing schema")
+        middleman = manifest["middleman"]
+        if middleman["voice_modes"] != ["adaptive", "neutral", "themed"]:
+            raise ValueError("plugin.json middleman voice_modes are unsupported")
+        for key, path in (("entrypoint", "core/translator.py"), ("mcp_server", "mcp_server.py")):
+            if middleman[key] != path or not (ROOT / path).is_file():
+                raise ValueError(f"plugin.json middleman.{key} must reference {path}")
+        interface = manifest["extensions"]["com.openai"]["interface"]
+        for key in ("logo", "composerIcon"):
+            if interface[key] != "./assets/hawkins-logo.png" or not (ROOT / interface[key]).is_file():
+                raise ValueError(f"plugin.json interface.{key} requires the bundled logo")
+        if not all(isinstance(manifest["author"][key], str) and manifest["author"][key].strip()
+                   for key in ("name", "url")):
+            raise ValueError("plugin.json requires author name and url")
+    except (KeyError, TypeError) as exc:
+        raise ValueError("plugin.json has incomplete routing, author or interface metadata") from exc
+    return manifest
+
+
 def build_plugin_manifest(output_mode: str = "adaptive") -> str:
-    manifest = {
-        "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-        "version": "2.0.0",
-        "description": "Agent-agnostic 8-role engineering team plugin with a zero-jargon prompt translator (middleman) optimized for ordinary prompts.",
-        "author": {"name": "HAWKINS contributors", "url": "https://github.com/kntgio-z/HAWKINS"},
-        "extensions": {
-            "com.openai": {
-                "interface": {
-                    "displayName": "HAWKINS",
-                    "shortDescription": "Engineering team workflows",
-                    "longDescription": "Route engineering work to focused specialist instructions with practical guardrails and verification guidance.",
-                    "developerName": "HAWKINS contributors",
-                    "category": "Developer Tools",
-                    "capabilities": [],
-                    "logo": "./assets/hawkins-logo.png",
-                    "composerIcon": "./assets/hawkins-logo.png",
-                }
-            }
-        },
-        "name": "hawkins-engineering-team",
-        "agent_agnostic": True,
-        "output_mode": output_mode,
-        "lead": {
-            "id": LEAD_SPEC.id,
-            "character": LEAD_SPEC.character,
-            "neutral_title": LEAD_SPEC.neutral_title,
-        },
-        "specialists": [
-            {
-                "id": s.id,
-                "character": s.character,
-                "neutral_title": s.neutral_title,
-                "read_only_default": s.read_only_default,
-                "domain_tags": list(s.domain_tags),
-            }
-            for s in SPECIALISTS.values()
-        ],
-        "protocols": [
-            {
-                "id": p.id,
-                "internal_name": p.hawkins_name,
-                "neutral_name": p.neutral_name,
-                "default_posture": p.default_posture,
-                "default_crew": list(p.default_crew),
-            }
-            for p in PROTOCOLS.values()
-        ],
-        "supported_targets": list(SUPPORTED_TARGETS),
-        "middleman": {
-            "entrypoint": "core/translator.py",
-            "mcp_server": "mcp_server.py",
-            "zero_jargon_optimized": True,
-            "voice_modes": ["adaptive", "neutral", "themed"],
-        },
-    }
+    manifest = load_manifest()
+    if output_mode not in manifest["middleman"]["voice_modes"]:
+        raise ValueError("Unknown manifest output mode")
+    manifest["output_mode"] = output_mode
     return json.dumps(manifest, indent=2) + "\n"
 
 
 def render_universal(
     *, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None
-) -> dict[Path, str]:
-    files: dict[Path, str] = {}
+) -> dict[Path, str | bytes]:
+    files: dict[Path, str | bytes] = {}
     if include_guide:
         files[Path("AGENTS.md")] = _guide_for_mode(output_mode, agents_path)
     files[Path(".hawkins/plugin.json")] = build_plugin_manifest(output_mode)
+    files[Path(".hawkins/AGENTS.md")] = _guide_for_mode(output_mode, agents_path)
+    for rel in ("core/__init__.py", "core/schema.py", "core/translator.py", "core/evidence.py",
+                "core/redaction.py", "core/capabilities.py", "mcp_server.py", "workflow.py"):
+        files[Path(".hawkins") / rel] = (ROOT / rel).read_text(encoding="utf-8")
+    logo = Path("assets/hawkins-logo.png")
+    files[Path(".hawkins") / logo] = (ROOT / logo).read_bytes()
     return files
 
 
-def render_codex_marketplace() -> dict[Path, str]:
+def render_codex_marketplace() -> dict[Path, str | bytes]:
     """Expose this repository's root as a Codex local marketplace plugin."""
+    canonical = load_manifest()
     marketplace = {
         "name": "hawkins",
         "interface": {"displayName": "HAWKINS"},
         "plugins": [
             {
-                "name": "hawkins-engineering-team",
+                "name": canonical["name"],
                 "source": {"source": "local", "path": "./"},
                 "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
                 "category": "Developer tools",
@@ -358,45 +368,41 @@ def render_codex_marketplace() -> dict[Path, str]:
         Path(".agents/plugins/marketplace.json"): json.dumps(marketplace, indent=2) + "\n",
         Path(".codex-plugin/plugin.json"): json.dumps(
             {
-                "name": "hawkins-engineering-team",
-                "version": "2.0.0",
+                "name": canonical["name"],
+                "version": canonical["version"],
                 "description": "An eight-role engineering workflow plugin for coding agents.",
                 "skills": "./skills/",
-                "author": {"name": "HAWKINS contributors", "url": "https://github.com/kntgio-z/HAWKINS"},
-                "interface": {
-                    "displayName": "HAWKINS",
-                    "shortDescription": "Engineering team workflows",
-                    "longDescription": "Route engineering work to focused specialist instructions with practical guardrails and verification guidance.",
-                    "developerName": "HAWKINS contributors",
-                    "category": "Developer Tools",
-                    "capabilities": [],
-                    "logo": "./assets/hawkins-logo.png",
-                    "composerIcon": "./assets/hawkins-logo.png",
-                },
+                "author": canonical["author"],
+                "interface": canonical["extensions"]["com.openai"]["interface"],
             },
             indent=2,
         ) + "\n",
         Path("assets/hawkins-logo.png"): (ROOT / "assets/hawkins-logo.png").read_bytes(),
         Path("skills/hawkins/SKILL.md"): (ROOT / "skills/hawkins/SKILL.md").read_text(encoding="utf-8"),
+        Path("skills/hawkins-hopper/SKILL.md"): (
+            "---\nname: hawkins-hopper\ndescription: Lead and integrate engineering work using HAWKINS project instructions.\nargument-hint: \"[task]\"\n---\n\n"
+            f"# HAWKINS: hopper\n\n{parse_agents_md()['lead']}\n"
+        ),
+        **{
+            Path(f"skills/hawkins-{role_id}/SKILL.md"): (
+                f"---\nname: hawkins-{role_id}\ndescription: {json.dumps(_role_description(role_id, 'adaptive'))}\nargument-hint: \"[task]\"\n---\n\n"
+                f"# HAWKINS: {role_id}\n\n"
+                f"{build_specialist_instructions(role_id, output_mode='adaptive')}\n"
+            )
+            for role_id in SPECIALISTS
+        },
     }
 
 
 def render_antigravity(*, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None) -> dict[Path, str | bytes]:
     """Render a native Antigravity plugin bundle at the repository root."""
-    files: dict[Path, str] = {}
-    manifest = {
-        "$schema": "https://antigravity.google/schemas/v1/plugin.json",
-        "name": "hawkins-engineering-team",
-        "displayName": "HAWKINS",
-        "version": "2.0.0",
-        "description": "An eight-role engineering workflow with prompt routing, specialist agents, and practical guardrails.",
-        "logo": "assets/hawkins-logo.png",
-        "suggestedPrompts": ["Help me plan and implement a cross-cutting feature", "Investigate this bug and verify the fix", "Review this change for release readiness"],
-        "author": {"name": "HAWKINS contributors", "url": "https://github.com/kntgio-z/HAWKINS"},
-        "repository": "https://github.com/kntgio-z/HAWKINS",
-        "license": "MIT",
-        "keywords": ["engineering", "agents", "workflow", "code-review"],
-    }
+    files: dict[Path, str | bytes] = {}
+    canonical = load_manifest()
+    manifest = json.loads((ROOT / ".antigravity-plugin/plugin.json").read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict) or manifest.get("logo") != "assets/hawkins-logo.png":
+        raise ValueError("Antigravity plugin manifest must reference the bundled logo")
+    manifest.update(name=canonical["name"], version=canonical["version"], author=canonical["author"])
+    files[Path("assets/hawkins-logo.png")] = (ROOT / manifest["logo"]).read_bytes()
     files[Path(".antigravity-plugin/plugin.json")] = json.dumps(manifest, indent=2) + "\n"
     parsed = parse_agents_md(agents_path)
     if include_guide:
@@ -412,14 +418,8 @@ def render_antigravity(*, output_mode: str = "adaptive", include_guide: bool = T
 
 def render_mcp(
     *, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None
-) -> dict[Path, str]:
-    files: dict[Path, str] = {}
-    files[Path(".hawkins/plugin.json")] = build_plugin_manifest(output_mode)
-    files[Path(".hawkins/AGENTS.md")] = _guide_for_mode(output_mode, agents_path)
-    files[Path(".hawkins/core/__init__.py")] = (ROOT / "core/__init__.py").read_text(encoding="utf-8")
-    files[Path(".hawkins/core/schema.py")] = (ROOT / "core/schema.py").read_text(encoding="utf-8")
-    files[Path(".hawkins/core/translator.py")] = (ROOT / "core/translator.py").read_text(encoding="utf-8")
-    files[Path(".hawkins/mcp_server.py")] = (ROOT / "mcp_server.py").read_text(encoding="utf-8")
+) -> dict[Path, str | bytes]:
+    files = render_universal(output_mode=output_mode, include_guide=False, agents_path=agents_path)
     mcp_cfg = {
         "mcpServers": {
             "hawkins-middleman": {
@@ -455,6 +455,7 @@ def render_targets(
     agents_path: Path | None = None,
 ) -> dict[Path, str | bytes]:
     """Render one or more targets into a merged relative-path -> content map."""
+    load_manifest()
     expanded: list[str] = []
     for t in targets:
         if t == "all":
@@ -472,6 +473,4 @@ def render_targets(
             agents_path=agents_path,
         )
         merged.update(rendered)
-    if len(set(expanded)) == 1 and "antigravity" in expanded:
-        merged[Path("assets/hawkins-logo.png")] = (ROOT / "assets/hawkins-logo.png").read_bytes()
     return merged

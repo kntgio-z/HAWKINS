@@ -1,0 +1,20 @@
+{
+  "name": "hawkins-engineering-team",
+  "version": "2.0.0",
+  "description": "An eight-role engineering workflow plugin for coding agents.",
+  "skills": "./skills/",
+  "author": {
+    "name": "HAWKINS contributors",
+    "url": "https://github.com/kntgio-z/HAWKINS"
+  },
+  "interface": {
+    "displayName": "HAWKINS",
+    "shortDescription": "Engineering team workflows",
+    "longDescription": "Route engineering work to focused specialist instructions with practical guardrails and verification guidance.",
+    "developerName": "HAWKINS contributors",
+    "category": "Developer Tools",
+    "capabilities": [],
+    "logo": "./assets/hawkins-logo.png",
+    "composerIcon": "./assets/hawkins-logo.png"
+  }
+}

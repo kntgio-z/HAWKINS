@@ -6,7 +6,6 @@ Codex, Gemini CLI, Zed, Cline, etc.) using only the Python 3.10+ stdlib.
 """
 from __future__ import annotations
 
-import argparse
 import json
 from pathlib import Path
 import sys
@@ -16,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+from core.redaction import DiagnosticParser, RedactionError, sanitize
 from core.schema import (  # noqa: E402
     PROTOCOLS,
     SPECIALISTS,
@@ -201,16 +201,16 @@ def handle_request(
                 env = translate_prompt(args["prompt"], output_mode=mode)
                 fmt = args.get("format", "json")
                 text = (
-                    format_envelope_markdown(env)
+                    sanitize(format_envelope_markdown(env))
                     if fmt == "markdown"
-                    else json.dumps(env.to_dict(), indent=2)
+                    else json.dumps(sanitize(env.to_dict()), indent=2)
                 )
             elif name == "get_specialist_profile":
                 role_id = resolve_role(args["role"])
                 mode = args.get("output_mode") or default_output_mode
-                text = build_specialist_instructions(
+                text = sanitize(build_specialist_instructions(
                     role_id, output_mode=mode, agents_path=agents_path
-                )
+                ))
             elif name == "get_protocol_playbook":
                 proto_id = resolve_protocol(args["protocol"])
                 p = PROTOCOLS[proto_id]
@@ -226,14 +226,14 @@ def handle_request(
                         for r in p.default_crew
                     ],
                 }
-                text = json.dumps(payload, indent=2)
+                text = json.dumps(sanitize(payload), indent=2)
             elif name == "de_theme_text":
-                text = de_theme_text(args["text"])
+                text = sanitize(de_theme_text(args["text"]))
             else:
                 return {
                     "jsonrpc": "2.0",
                     "id": req_id,
-                    "error": {"code": -32601, "message": f"Unknown tool: {name}"},
+                    "error": {"code": -32601, "message": sanitize(f"Unknown tool: {name}")},
                 }
             return {
                 "jsonrpc": "2.0",
@@ -241,10 +241,14 @@ def handle_request(
                 "result": {"content": [{"type": "text", "text": text}], "isError": False},
             }
         except Exception as exc:
+            try:
+                message = sanitize(f"Error: {exc}")
+            except RedactionError as failure:
+                message = str(failure)
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
-                "result": {"content": [{"type": "text", "text": f"Error: {exc}"}], "isError": True},
+                "result": {"content": [{"type": "text", "text": message}], "isError": True},
             }
 
     if req_id is None:
@@ -252,12 +256,12 @@ def handle_request(
     return {
         "jsonrpc": "2.0",
         "id": req_id,
-        "error": {"code": -32601, "message": f"Method not found: {method}"},
+        "error": {"code": -32601, "message": sanitize(f"Method not found: {method}")},
     }
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="HAWKINS Middleman MCP stdio server.")
+    parser = DiagnosticParser(description="HAWKINS Middleman MCP stdio server.")
     parser.add_argument(
         "--output-mode",
         choices=("adaptive", "neutral", "themed"),

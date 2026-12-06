@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.adapters import SUPPORTED_TARGETS, parse_codex_toml, render_codex, render_targets
+from core.adapters import SUPPORTED_TARGETS, parse_codex_toml, render_codex, render_codex_marketplace, render_targets
 from core.schema import de_theme_text
 from core.translator import format_envelope_markdown, translate_prompt
 import mcp_server
@@ -169,6 +169,15 @@ class AdapterAndBundleTests(unittest.TestCase):
         for target in SUPPORTED_TARGETS:
             rendered = render_targets([target], output_mode="adaptive")
             self.assertTrue(rendered, f"Target {target} produced no files")
+
+    def test_codex_marketplace_packages_selectable_role_skills(self):
+        rendered = render_codex_marketplace()
+        skills = [path for path in rendered if path.match("skills/hawkins-*/SKILL.md")]
+        self.assertEqual(len(skills), 8)
+        self.assertTrue(any(path.parts[1] == "hawkins-hopper" for path in skills))
+        for path in skills:
+            self.assertIn("name: " + path.parts[1], rendered[path])
+            self.assertIn("# HAWKINS:", rendered[path])
 
     def test_codex_profiles_match_checked_in_and_valid_toml(self):
         expected = render_codex(output_mode="adaptive", include_guide=False)

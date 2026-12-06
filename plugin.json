@@ -194,7 +194,8 @@
     "copilot",
     "opencode",
     "windsurf",
-    "mcp"
+    "mcp",
+    "antigravity"
   ],
   "middleman": {
     "entrypoint": "core/translator.py",
@@ -219,5 +220,9 @@
         "composerIcon": "./assets/hawkins-logo.png"
       }
     }
+  },
+  "author": {
+    "name": "HAWKINS contributors",
+    "url": "https://github.com/kntgio-z/HAWKINS"
   }
 }

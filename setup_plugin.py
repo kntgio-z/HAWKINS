@@ -6,11 +6,18 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
+import os
+import re
+import subprocess
 from pathlib import Path
 import shutil
+import sys
 import tempfile
 
 from core.adapters import SUPPORTED_TARGETS, render_targets
+from core.capabilities import probe
+from core.redaction import DiagnosticParser, sanitize
 from core.schema import ROOT, SPECIALISTS
 
 LEGACY = {
@@ -62,8 +69,82 @@ def parse_target_list(raw: str) -> list[str]:
     return items
 
 
+# npm-based hosts publish their version alongside their launcher. Inspect metadata
+# without starting the host or activating its plugins.
+CLI_PACKAGES = {"codex": "@openai/codex", "claude": "@anthropic-ai/claude-code",
+                "gemini": "@google/gemini-cli", "opencode": "opencode-ai"}
+
+
+def host_version(target):
+    package = CLI_PACKAGES.get(target)
+    launcher = shutil.which(target) if package else None
+    if launcher:
+        binary = Path(launcher).resolve()
+        candidates = [binary.parent / "node_modules" / package / "package.json",
+                      binary.parent.parent / "package.json",
+                      binary.parent.parent / "lib/node_modules" / package / "package.json"]
+        for path in candidates:
+            try:
+                metadata = json.loads(path.read_text(encoding="utf-8"))
+                if isinstance(metadata, dict) and metadata.get("name") == package:
+                    version = metadata.get("version")
+                    if isinstance(version, str) and re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][\w.+-]+)?", version):
+                        return version + " detected; confirm adapter support in the host"
+            except (OSError, ValueError):
+                continue
+    return "unavailable; check the version in the host's About screen or CLI"
+
+
+def repository_health(project):
+    try:
+        result = subprocess.run(
+            ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "status",
+             "--porcelain=v1", "--ignore-submodules=all"], cwd=project,
+            env={**os.environ, "LC_ALL": "C"}, capture_output=True, timeout=10,
+        )
+    except FileNotFoundError:
+        return "unavailable; install Git to inspect repository state", False
+    except (OSError, subprocess.TimeoutExpired):
+        return "failed; check Git access and retry", True
+    if result.returncode == 0:
+        return ("working tree has changes" if result.stdout else "working tree clean"), False
+    if b"not a git repository" in result.stderr:
+        return "unavailable; select a Git worktree to inspect changes", False
+    return "failed; run git status in the project and check repository access", True
+
+
+def doctor(project, targets):
+    repo, failed = repository_health(project)
+    print("Git:", repo)
+    print("Python:", sys.version.split()[0], "(requires 3.10+)")
+    selected = SUPPORTED_TARGETS if "all" in targets else dict.fromkeys(targets)
+    for target in selected:
+        try:
+            render_targets([target])
+        except (ValueError, OSError):
+            print(target, "adapter failed; restore the manifest and bundled entrypoints")
+            failed = True
+        else:
+            print(target, "adapter validated")
+        print("Host version:", host_version(target))
+        registry = probe(project, target)
+        for name, status in registry["capabilities"].items():
+            print(name, status)
+        for notice in registry["notices"]:
+            print(notice)
+    return int(failed)
+
+
 def main(argv: list[str] | None = None, *, default_target: str = "universal") -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    try:
+        return _install(argv, default_target)
+    except OSError as exc:
+        print(sanitize(str(exc)), file=sys.stderr)
+        return 1
+
+
+def _install(argv: list[str] | None, default_target: str) -> int:
+    parser = DiagnosticParser(description=__doc__)
     parser.add_argument("project", type=Path, help="existing project root")
     parser.add_argument(
         "--target",
@@ -93,7 +174,10 @@ def main(argv: list[str] | None = None, *, default_target: str = "universal") ->
         action="store_true",
         help="back up and replace an unchanged original HAWKINS or Storyboard Crew installation",
     )
+    parser.add_argument("--doctor", action="store_true", help="report read-only setup diagnostics")
     args = parser.parse_args(argv)
+    if args.doctor and (args.apply or args.upgrade or args.roles_only):
+        parser.error("--doctor cannot be combined with install options")
 
     if args.upgrade and args.roles_only:
         parser.error("Choose either --upgrade or --roles-only")
@@ -101,12 +185,17 @@ def main(argv: list[str] | None = None, *, default_target: str = "universal") ->
     project = args.project.resolve(strict=True)
     if not project.is_dir():
         parser.error("Choose a directory")
+    if args.doctor:
+        return doctor(project, args.target)
 
-    files = render_targets(
-        args.target,
-        output_mode=args.output_mode,
-        include_guide=not args.roles_only,
-    )
+    try:
+        files = render_targets(
+            args.target,
+            output_mode=args.output_mode,
+            include_guide=not args.roles_only,
+        )
+    except (ValueError, OSError) as exc:
+        parser.error(f"Cannot render plugin: {exc}")
 
     pending: list[tuple[Path, str | bytes]] = []
     conflicts: list[Path] = []
@@ -140,7 +229,10 @@ def main(argv: list[str] | None = None, *, default_target: str = "universal") ->
             conflicts.append(rel)
         elif path.exists():
             expected = content if isinstance(content, bytes) else content.encode("utf-8")
-            if not path.is_file() or path.read_bytes().replace(b"\r\n", b"\n") != expected:
+            actual = path.read_bytes() if path.is_file() else None
+            if actual is not None and isinstance(content, str):
+                actual = actual.replace(b"\r\n", b"\n")
+            if actual != expected:
                 conflicts.append(rel)
             else:
                 print("Unchanged", rel)
@@ -164,7 +256,7 @@ def main(argv: list[str] | None = None, *, default_target: str = "universal") ->
     try:
         if args.upgrade:
             backup = Path(tempfile.mkdtemp(prefix="hawkins-backup-", dir=project.parent))
-            print("Backup", backup, flush=True)
+            print("Backup", sanitize(str(backup)), flush=True)
             for rel in legacy:
                 target_backup = backup / rel
                 target_backup.parent.mkdir(parents=True, exist_ok=True)

@@ -8,13 +8,13 @@ Python 3.10+, standard library only.
 """
 from __future__ import annotations
 
-import argparse
 from dataclasses import asdict, dataclass
 import json
 import re
 import sys
 from typing import Any
 
+from .redaction import DiagnosticParser, sanitize
 from .schema import (
     HAWKINS_TERM_PATTERNS,
     LEAD_SPEC,
@@ -486,7 +486,7 @@ def format_envelope_markdown(env: TranslationEnvelope) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
+    parser = DiagnosticParser(
         description="Translate a plain-English engineering prompt into a HAWKINS routing plan."
     )
     parser.add_argument("prompt", nargs="?", help="Prompt text (or omit to read from stdin)")
@@ -513,14 +513,14 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("Provide a prompt as an argument or via stdin.")
 
     if args.de_theme:
-        print(de_theme_text(text))
+        print(sanitize(de_theme_text(text)))
         return 0
 
     env = translate_prompt(text, output_mode=args.output_mode)
     if args.format == "json":
-        print(json.dumps(env.to_dict(), indent=2))
+        print(json.dumps(sanitize(env.to_dict()), indent=2))
     else:
-        print(format_envelope_markdown(env))
+        print(sanitize(format_envelope_markdown(env)))
     return 0
 
 

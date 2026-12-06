@@ -92,7 +92,7 @@ SPECIALISTS: dict[str, RoleSpec] = {
         description="Eleven reviews authorization, privacy, trust boundaries and sensitive data handling.",
         neutral_description="Reviews authorization, privacy, trust boundaries and sensitive data handling.",
         read_only_default=True,
-        claude_tools=("Read", "Grep", "Glob", "Bash"),
+        claude_tools=("Read", "Grep", "Glob"),
         domain_tags=("security", "privacy", "auth", "permissions", "isolation"),
     ),
     "steve": RoleSpec(

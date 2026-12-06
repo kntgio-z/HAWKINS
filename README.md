@@ -26,20 +26,19 @@ An eight-role engineering workflow plugin for coding agents.
 3. **Single source of truth (`AGENTS.md`, `core/schema.py`)**  
    `setup_plugin.py` and `core/adapters.py` compile the canonical role definitions and translator rules into native files for supported agent harnesses.
 
-The repository also includes native Codex and Antigravity plugin entry points. Codex reads `.agents/plugins/marketplace.json`; Antigravity reads `.antigravity-plugin/plugin.json` and the root `agents/` and `rules/` folders.
+HAWKINS is agent agnostic: its roles and routing rules come from one shared source and `setup_plugin.py` generates native files for each supported harness. Codex and Antigravity also have plugin entry points; these are integrations, not the core product. Codex reads `.agents/plugins/marketplace.json`; Antigravity reads `.antigravity-plugin/plugin.json` and the root `agents/` and `rules/` folders.
 
 ## Using HAWKINS
 
-After installing the Codex marketplace plugin, type `$` and select the bundled `hawkins` skill. On other hosts, use `/hawkins` as prompt shorthand if the host passes it through to the agent. If the slash picker intercepts it, use the plain language request instead.
+Load HAWKINS using the native integration for your agent, then give it an ordinary-language request. When installed into a project, the generated project guide routes work without requiring a special command. Hosts with specialist-agent support also expose the HAWKINS roles in their native agent picker.
 
-| What you want | Codex skill | Other agents (prompt shorthand) |
+| What you want | Any supported agent | Codex plugin shortcut |
 | --- | --- | --- |
-| Route the current task | `$hawkins` | `/hawkins` |
-| Start a new task | `$hawkins Investigate the stale search bug` | `/hawkins Investigate the stale search bug` |
-| List the agents | `$hawkins list agents` | `/hawkins list agents` |
-| Request a specific role | `$hawkins use dustin to trace the API error` | `/hawkins:dustin Trace the API error` |
+| Route the current task | `Investigate the stale search bug` | `$hawkins Investigate the stale search bug` |
+| List the agents | `List HAWKINS agents` | `$hawkins list agents` |
+| Request a specific role | Select the native `dustin` agent, or ask to use Dustin | `$hawkins-dustin Trace the API error` |
 
-The `:<role>` suffix is prompt shorthand. If your host uses a command picker, select its HAWKINS entry and put the role in the message, for example “Use dustin to trace the API error.” If the host doesn't offer a HAWKINS command, use the same plain language request with the HAWKINS instructions loaded. See [the role lineup](#roles-and-neutral-titles) for all role IDs.
+Shortcut syntax is host-specific. Codex exposes each specialist as a selectable `hawkins-<role>` skill; other adapters provide native specialist agents where supported, along with the same project guide and routing behavior. MCP exposes the translator and specialist profile tools. See [the role lineup](#roles-and-neutral-titles) for all role IDs.
 
 ```mermaid
 flowchart TB
@@ -169,6 +168,12 @@ python3 setup_plugin.py ~/projects/my-app --target all --output-mode neutral --a
 
 On Windows PowerShell, substitute `py -3` for `python3`.
 
+### Setup health check
+
+Run `python -B setup_plugin.py . --doctor --target codex` from the checkout, substituting the project directory for `.` when checking another workspace. The command reports Git working-tree state, Python version, adapter validation, discoverable host version and companion metadata. It leaves project files alone. Use `--target all` to inspect every supported adapter.
+
+Exit code 1 indicates a failed check. An unavailable optional check is reported separately. Host version detection reads recognized npm package metadata. For desktop or standalone installs, check the version in the host. The repository declares no per-host minimum version, so adapter validation alone cannot establish live client compatibility.
+
 ### Codex wrapper and upgrades
 
 Existing scripts calling `setup_hawkins.py` remain supported and default to `--target codex`:
@@ -224,6 +229,62 @@ Exposed tools:
 - `get_specialist_profile` — loads a role by internal ID (`dustin`) or neutral alias (`backend`)
 - `get_protocol_playbook` — loads checklists by neutral name (`incident`, `root_cause`, `release_review`, `experiment`, `full_delivery`) or internal ID
 - `de_theme_text` — replaces Hawkins references with plain engineering titles
+
+## Resuming a task and recording evidence
+
+After the [quick install](#quick-install) with the universal or MCP target, run the workflow CLI from the project root. With another target, substitute the absolute path to the checkout's `workflow.py`. The [architecture](#how-it-works) describes routing. The local CLI persists phase outputs, evidence, failures and the handoff ledger in `.hawkins-workflow.sqlite3`. Keep this file local. Instruction-only hosts use the same fields in a written handoff and disclose that persistence and automatic gates are unavailable. See [generated host controls](production-readiness/host-controls.md).
+
+Try this in a disposable workspace containing the universal bundle and a `result.txt` file whose exact contents are the two bytes `42`. Each invocation resumes the same task.
+
+```sh
+python .hawkins/workflow.py sample start --goal "Verify the saved result" --host universal
+python .hawkins/workflow.py sample advance Discover "The stored result should be 42"
+python .hawkins/workflow.py sample advance Plan "Read the real file" --boundary filesystem
+python .hawkins/workflow.py sample advance Execute "Prepared result.txt"
+python .hawkins/workflow.py sample check --file result.txt --boundary filesystem -- python -c "from pathlib import Path; assert Path('result.txt').read_bytes() == b'42'"
+python .hawkins/workflow.py sample advance Verify "The persisted bytes match"
+python .hawkins/workflow.py sample advance Review "Reviewed the assertion and its inputs"
+python .hawkins/workflow.py sample advance Handoff "Delivered the verified result"
+python .hawkins/workflow.py sample status
+```
+
+An Evidence Block captured by that check is shown below. The revision fingerprints the contents and names of all declared files. Repeat `--file` for each relevant source, test and configuration file, including paths whose deletion matters. Use multiple checks for separate claims. Record a manual observation with `observe "description"`. Observations can add context but cannot satisfy verification.
+
+```json
+{
+  "kind": "command",
+  "command": ["python", "-c", "from pathlib import Path; assert Path('result.txt').read_bytes() == b'42'"],
+  "files": ["result.txt"],
+  "revision": "e2e96737a4126a80ba4661780a39f36d9e68fc0dbc242f7aa4be666e10cd64cb",
+  "boundary": "filesystem",
+  "exit_code": 0,
+  "summary": "(no command output)",
+  "skipped": false,
+  "mocked_subject": false,
+  "changed_during_check": false
+}
+```
+
+An invalid claim such as `{"kind":"command","summary":"tests passed"}` lacks the command, exit code and fingerprint. A nonzero exit, stale inputs, declared mock of the subject or skipped assertions also block the gate. Review the actual assertions, command and file scope. Pass `--skipped` or `--mocked-subject` where applicable. The runner also recognizes common skip summaries. It cannot infer whether a command exercises the claimed behavior.
+
+| Change | Evidence to plan |
+| --- | --- |
+| API or authorization | `http` against a local endpoint, including the denied case when relevant |
+| Persistence or migration | `storage` against a disposable database |
+| UI | `rendering` from an actual renderer |
+| CLI or installation | `process` for the command or `filesystem` for its written output |
+| No relevant or safe boundary | `--no-boundary "reason"` in Plan records the gap in the ledger |
+
+Repeat `--boundary` in Plan for multiple required checks. Use the default `unit` label for isolated checks. A reviewer confirms that each labeled command actually crosses its stated boundary. Add unrun work with `--gap "description"` on a phase advance. Render the final **Skipped / Not Checked / Known Risks** section from the ledger, writing **None** for an empty list.
+
+### Recovering from a blocked workflow
+
+- Run `status` with the original task ID and working directory. A blocked task returns exit code 1 and records the step, original reason and recovery action. Status resumes without replaying commands.
+- Record tool failures with `fail hook "reason"` or `fail timeout "reason"`. On a timeout or interruption, inspect partial writes and running child processes first. Reconcile the affected system and use `retry "what was inspected or fixed"` to unlock the step. In Verify this archives the old evidence and requires fresh checks. A retry never executes the original command.
+- After editing reviewed files, use `reverify` from Review, Handoff or Complete and repeat Verify through Handoff. Status also checks freshness at those phases. A blocked state requires reconciliation first.
+- For setup conflicts, preview again and compare the named files with the project's copies. Follow the [existing instruction file procedure](#existing-instruction-files). If a target rejects an entrypoint, confirm the target, working directory, installed files and Python executable against [CLI and MCP usage](#cli-and-mcp-usage). A host without shell access uses the written fallback above.
+- At task start the CLI checks recognized companion metadata and stores a capability registry. Missing or unreadable metadata selects built-in checks. Set `HAWKINS_SKILLS_DIR` for a host-specific skills directory. A detected skill does not establish that its hooks actually ran.
+- Credential-like fields and recognized token patterns are masked before workflow output or storage. Set `HAWKINS_REDACT_ENV` to comma- or space-separated names for additional sensitive environment values. Supply credentials through your environment. Shell history, child-created artifacts and files handled by the host have their own disclosure boundaries.
 
 ## Optional integrations
 

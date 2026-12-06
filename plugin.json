@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "schema_version": "1.0",
-  "name": "hawkins-engineering-team",
-  "version": "2.0.0",
+  "name": "hawkins",
+  "version": "1.0.0",
   "agent_agnostic": true,
   "output_mode": "adaptive",
   "description": "Agent-agnostic 8-role engineering team plugin with a zero-jargon prompt translator (middleman) optimized for ordinary prompts.",

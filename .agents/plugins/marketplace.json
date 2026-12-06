@@ -5,7 +5,7 @@
   },
   "plugins": [
     {
-      "name": "hawkins-engineering-team",
+      "name": "hawkins",
       "source": {
         "source": "local",
         "path": "./"

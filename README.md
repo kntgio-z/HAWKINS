@@ -185,9 +185,9 @@ python3 setup_hawkins.py ~/projects/my-app --upgrade --apply
 
 ### Install this repository as a plugin
 
-**Codex:** add this repository as a marketplace source (Codex CLI: `codex plugin marketplace add kntgio-z/HAWKINS`), then install `hawkins-engineering-team` from the `hawkins` marketplace. For a local checkout, add the repository folder as a local marketplace source in Codex. The included `.agents/plugins/marketplace.json` catalogs this repository root as the plugin.
+**Codex:** add this repository as a marketplace source (Codex CLI: `codex plugin marketplace add kntgio-z/HAWKINS`), then install `hawkins` from the `hawkins` marketplace. For a local checkout, add the repository folder as a local marketplace source in Codex. The included `.agents/plugins/marketplace.json` catalogs this repository root as the plugin.
 
-**Claude Code:** add the GitHub repository as a marketplace with `/plugin marketplace add kntgio-z/HAWKINS`, then install `hawkins-engineering-team`. Claude's marketplace format is also recognized from this repository's `.agents/plugins/marketplace.json`; the generated Claude-specific files remain available through `python3 setup_plugin.py <project> --target claude --apply`.
+**Claude Code:** add the GitHub repository as a marketplace with `/plugin marketplace add kntgio-z/HAWKINS`, then install `hawkins`. Claude's marketplace format is also recognized from this repository's `.agents/plugins/marketplace.json`; the generated Claude-specific files remain available through `python3 setup_plugin.py <project> --target claude --apply`.
 
 **Antigravity:** install from the repository URL or local checkout with `agy plugin install <path-or-repository>`. Validate with `agy plugin validate .`. Its manifest is `.antigravity-plugin/plugin.json`; plugin instructions and agents are in `rules/` and `agents/`.
 

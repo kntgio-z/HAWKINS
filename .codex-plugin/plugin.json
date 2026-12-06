@@ -1,6 +1,6 @@
 {
-  "name": "hawkins-engineering-team",
-  "version": "2.0.0",
+  "name": "hawkins",
+  "version": "1.0.0",
   "description": "An eight-role engineering workflow plugin for coding agents.",
   "skills": "./skills/",
   "author": {

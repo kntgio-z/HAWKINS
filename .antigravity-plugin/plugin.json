@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "hawkins",
   "displayName": "HAWKINS Engineering Team",
-  "version": "2.0.0",
+  "version": "1.0.0",
   "description": "An eight-role engineering workflow with prompt routing, specialist agents, and practical guardrails.",
   "logo": "assets/hawkins-logo.png",
   "suggestedPrompts": [

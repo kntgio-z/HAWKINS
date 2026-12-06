@@ -91,8 +91,15 @@ def _voice_banner(output_mode: str) -> str:
     )
 
 
-def _guide_for_mode(output_mode: str, agents_path: Path | None = None) -> str:
+def _guide_for_mode(output_mode: str, agents_path: Path | None = None, profile_path: str = "") -> str:
     base = (agents_path or (ROOT / "AGENTS.md")).read_text(encoding="utf-8")
+    if profile_path:
+        roles = parse_agents_md(agents_path)["specialists"]
+        for role, section in roles.items():
+            heading = f"### {section['character']} · {role}\n\n"
+            reference = profile_path.format(role=role)
+            base = base.replace(heading + section["body"], heading +
+                                f"Select the `{role}` specialist or read `{reference}` from the project root.", 1)
     if output_mode in {"neutral", "themed"}:
         return _voice_banner(output_mode) + base
     return base
@@ -112,7 +119,7 @@ def render_codex(
 ) -> dict[Path, str]:
     files: dict[Path, str] = {}
     if include_guide:
-        files[Path("AGENTS.md")] = _guide_for_mode(output_mode, agents_path)
+        files[Path("AGENTS.md")] = _guide_for_mode(output_mode, agents_path, ".codex/agents/{role}.toml")
     for role_id in SPECIALISTS:
         desc = _role_description(role_id, output_mode)
         body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
@@ -134,9 +141,8 @@ def render_claude(
     *, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None
 ) -> dict[Path, str]:
     files: dict[Path, str] = {}
-    guide = _guide_for_mode(output_mode, agents_path)
     if include_guide:
-        files[Path("CLAUDE.md")] = guide
+        files[Path("CLAUDE.md")] = _guide_for_mode(output_mode, agents_path, ".claude/agents/{role}.md")
 
     for role_id, spec in SPECIALISTS.items():
         desc = _role_description(role_id, output_mode)
@@ -220,7 +226,7 @@ def render_gemini(
 ) -> dict[Path, str]:
     files: dict[Path, str] = {}
     if include_guide:
-        files[Path("GEMINI.md")] = _guide_for_mode(output_mode, agents_path)
+        files[Path("GEMINI.md")] = _guide_for_mode(output_mode, agents_path, ".gemini/agents/{role}.md")
     for role_id in SPECIALISTS:
         desc = _role_description(role_id, output_mode)
         body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
@@ -235,7 +241,7 @@ def render_copilot(
 ) -> dict[Path, str]:
     files: dict[Path, str] = {}
     if include_guide:
-        files[Path(".github/copilot-instructions.md")] = _guide_for_mode(output_mode, agents_path)
+        files[Path(".github/copilot-instructions.md")] = _guide_for_mode(output_mode, agents_path, ".github/agents/{role}.agent.md")
     for role_id in SPECIALISTS:
         desc = _role_description(role_id, output_mode)
         body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
@@ -250,7 +256,7 @@ def render_opencode(
 ) -> dict[Path, str]:
     files: dict[Path, str] = {}
     if include_guide:
-        files[Path("AGENTS.md")] = _guide_for_mode(output_mode, agents_path)
+        files[Path("AGENTS.md")] = _guide_for_mode(output_mode, agents_path, ".opencode/agents/{role}.md")
     for role_id, spec in SPECIALISTS.items():
         desc = _role_description(role_id, output_mode)
         body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
@@ -407,7 +413,7 @@ def render_antigravity(*, output_mode: str = "adaptive", include_guide: bool = T
     files[Path(".antigravity-plugin/plugin.json")] = json.dumps(manifest, indent=2) + "\n"
     parsed = parse_agents_md(agents_path)
     if include_guide:
-        files[Path("rules/AGENTS.md")] = _guide_for_mode(output_mode, agents_path)
+        files[Path("rules/AGENTS.md")] = _guide_for_mode(output_mode, agents_path, "agents/{role}.md")
     files[Path("agents/hopper.md")] = f"---\nname: hopper\ndescription: Lead & Integrator: scopes and coordinates engineering work.\n---\n\n{parsed['lead']}\n"
     for role_id in SPECIALISTS:
         spec = SPECIALISTS[role_id]
@@ -474,4 +480,7 @@ def render_targets(
             agents_path=agents_path,
         )
         merged.update(rendered)
+    # A shared root guide must work for every selected host, including instruction-only hosts.
+    if include_guide and len({"universal", "codex", "opencode"}.intersection(expanded)) > 1:
+        merged[Path("AGENTS.md")] = _guide_for_mode(output_mode, agents_path)
     return merged

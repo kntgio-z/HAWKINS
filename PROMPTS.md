@@ -1,10 +1,10 @@
 # Zero-Jargon Prompt Book
 
-Paste any of these plain-English prompts directly into your coding agent from the project root. **None of these prompts mention Hawkins characters, places, objects, or protocol names**—the plugin's built-in translator (middleman) automatically routes each request to the right workflow, guardrails, and specialists, and keeps user-facing replies in neutral engineering language.
+Use these prompts in a project with the engineering guide. The table illustrates how a lead can staff each task. The CLI preview at the end shows the actual classification and recommended roles for a specific prompt. Available host agents, tools and user permissions determine which steps can run.
 
-## How the middleman translates everyday prompts
+## Suggested workflows for everyday prompts
 
-| What you ask in plain English | Internal workflow selected | Roles activated (silent) | Default posture |
+| What you ask in plain English | Suggested workflow | Suggested roles | Default posture |
 | --- | --- | --- | --- |
 | Small single-file fix or typo | Focused execution | Lead or 1 specialist | Minimal diff |
 | "Build X feature with URL state and filters" | Feature delivery | Backend + Frontend + QA (+ Docs) | Read-write |

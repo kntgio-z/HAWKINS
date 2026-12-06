@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 import sys
 
-from core.capabilities import probe
+from core.capabilities import guidance, probe, task_reviews
 from core.evidence import BOUNDARIES as CHECK_TYPES, manual_evidence, run_check, validate_evidence
 from core.redaction import DiagnosticParser, RedactionError, sanitize
 
@@ -31,6 +31,8 @@ def parser():
     advance.add_argument("--boundary", action="append", choices=BOUNDARIES, default=[])
     advance.add_argument("--no-boundary", metavar="RATIONALE")
     advance.add_argument("--gap", action="append", default=[])
+    advance.add_argument("--work", action="append", choices=("code", "ui"), default=[],
+                         help="declare applicable reviews during Plan, before implementation")
     check = actions.add_parser("check")
     check.add_argument("--file", action="append", required=True, dest="files")
     check.add_argument("--boundary", default="unit", choices=("unit", *BOUNDARIES))
@@ -39,6 +41,14 @@ def parser():
     check.add_argument("--timeout", type=int, default=120)
     check.add_argument("command", nargs=argparse.REMAINDER)
     actions.add_parser("observe").add_argument("summary")
+    result = actions.add_parser("companion", help="record a host-reported result or an availability gap")
+    result.add_argument("source", choices=("ui", "review", "debt"))
+    result.add_argument("status", choices=("reviewed", "unavailable"))
+    result.add_argument("summary")
+    result.add_argument("--open", dest="outstanding", action="append", default=[],
+                        help="a blocking UI or high-severity review finding")
+    result.add_argument("--resolved", action="append", default=[], help="exact finding that was addressed")
+    result.add_argument("--deferred", action="append", default=[], help="lower-severity finding or shortcut debt")
     fail = actions.add_parser("fail")
     fail.add_argument("kind", choices=("timeout", "hook", "gate"))
     fail.add_argument("reason")
@@ -54,20 +64,75 @@ def block(state, kind, reason):
     state["blocked"] = failure
 
 
+def companion_result(state, args):
+    phase = "Verify" if args.source == "ui" else "Review"
+    if state["phase"] != phase or task_reviews(state).get(args.source) != "available":
+        raise ValueError("Record applicable detected companion results during " + phase + ".")
+    fields = [args.summary, *args.outstanding, *args.resolved, *args.deferred]
+    if any(not field.strip() for field in fields):
+        raise ValueError("Describe each reported finding and the result.")
+    if args.status == "unavailable" and len(fields) != 1:
+        raise ValueError("An unavailable report must describe the limitation only.")
+    if (args.source == "ui" and args.deferred) or (args.source == "debt" and args.outstanding):
+        raise ValueError("UI findings must be resolved. Record debt as deferred markers.")
+    previous = latest_report(state, args.source) or next(
+        (e for e in reversed(state["previous_evidence"]) if e.get("source") == args.source), {})
+    outstanding = set(previous.get("outstanding", [])) - set(args.resolved)
+    outstanding.update(args.outstanding)
+    deferred = set(previous.get("deferred", [])) - set(args.resolved)
+    deferred.update(args.deferred)
+    report = manual_evidence(args.summary)
+    report.update(source=args.source, status=args.status, outstanding=sorted(outstanding),
+                  resolved=args.resolved, deferred=sorted(deferred))
+    report["revisions"] = sorted({e["revision"] for e in state["evidence"] if e["kind"] == "command"})
+    state["evidence"].append(report)
+
+
+def latest_report(state, source):
+    return next((e for e in reversed(state["evidence"]) if e.get("source") == source), {})
+
+
+def check_reviews(state, phase):
+    for source, availability in task_reviews(state).items():
+        if phase != ("Verify" if source == "ui" else "Review") or availability != "available":
+            continue
+        report = latest_report(state, source)
+        if not report:
+            raise ValueError(f"Record a companion {source} result or its unavailability before completing {phase}.")
+        if report["outstanding"]:
+            raise ValueError(f"Resolve blocking {source} findings before completing {phase}.")
+        revisions = {e["revision"] for e in state["evidence"] if e["kind"] == "command"}
+        if set(report["revisions"]) != revisions:
+            raise ValueError(f"Record the {source} result against the current verified inputs.")
+
+
+def review_gaps(state):
+    for source, availability in task_reviews(state).items():
+        report = latest_report(state, source)
+        if availability != "available":
+            yield f"Companion {source} metadata {availability}. No host result captured."
+        elif report.get("status") == "unavailable":
+            yield f"Companion {source} unavailable: {report['summary']}"
+        for item in report.get("deferred", []):
+            yield f"Deferred {source}: {item}"
+
+
 def advance(state, args, root):
     phase = state["phase"]
     if args.phase != phase or not args.output.strip():
         raise ValueError("Supply the current phase and its completed output.")
-    if args.phase != "Plan" and (args.boundary or args.no_boundary):
-        raise ValueError("Declare boundaries during Plan.")
+    if args.phase != "Plan" and (args.boundary or args.no_boundary or args.work):
+        raise ValueError("Declare work and boundaries during Plan.")
     if phase == "Plan":
         if bool(args.boundary) == bool((args.no_boundary or "").strip()):
             raise ValueError("Declare required boundaries or give a no-boundary rationale.")
         state["boundaries"] = args.boundary
+        state["work"] = args.work
         if args.no_boundary:
             state[LEDGER].append("Boundary unverified: " + args.no_boundary)
     if phase in ("Verify", "Review", "Handoff"):
         validate_evidence(root, state["evidence"], state["boundaries"])
+        check_reviews(state, phase)
     state["outputs"][phase] = args.output
     state[LEDGER].extend(args.gap)
     index = PHASES.index(phase) + 1
@@ -102,6 +167,8 @@ def update(state, args, root):
         block(state, args.kind, args.reason)
     elif action == "observe":
         state["evidence"].append(manual_evidence(args.summary))
+    elif action == "companion":
+        companion_result(state, args)
     elif action == "check" and state["phase"] == "Verify":
         command = args.command[1:] if args.command[:1] == ["--"] else args.command
         record = run_check(root, command, args.files, boundary=args.boundary,
@@ -176,8 +243,14 @@ def execute(args, root):
                     raise
                 error = True
         state["required_output"] = OUTPUTS.get(state["phase"])
+        previous_gaps = state.get("companion_gaps", [])
+        state[LEDGER] = [gap for gap in state[LEDGER] if gap not in previous_gaps]
+        state["companion_gaps"] = list(review_gaps(state))
+        state[LEDGER].extend(state["companion_gaps"])
         safe = sanitize(state)
         conn.execute("INSERT OR REPLACE INTO tasks VALUES (?,?)", (key, json.dumps(safe)))
+        safe["guidance"] = sanitize(guidance(state, root))
+        safe.pop("companion_gaps")
         if args.action != "start":
             safe["registry"].pop("notices", None)
         return safe, int(error or bool(state["blocked"]))

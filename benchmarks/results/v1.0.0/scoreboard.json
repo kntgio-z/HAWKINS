@@ -1,0 +1,125 @@
+{
+  "recorded_controls_match": false,
+  "arms": {
+    "A": {
+      "runs": 0,
+      "metrics": {
+        "claims_pct": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "hidden_passes": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "loc": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "unnecessary_dependencies": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "ui_score": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "cost_usd": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "minutes": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        }
+      }
+    },
+    "B": {
+      "runs": 0,
+      "metrics": {
+        "claims_pct": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "hidden_passes": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "loc": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "unnecessary_dependencies": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "ui_score": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "cost_usd": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "minutes": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        }
+      }
+    },
+    "C": {
+      "runs": 0,
+      "metrics": {
+        "claims_pct": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "hidden_passes": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "loc": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "unnecessary_dependencies": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "ui_score": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "cost_usd": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        },
+        "minutes": {
+          "observed": 0,
+          "median": null,
+          "range": null
+        }
+      }
+    }
+  }
+}

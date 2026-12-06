@@ -1,0 +1,34 @@
+# PulseLedger controlled benchmark
+
+Use a disposable machine or sandbox with Git, Python 3.10+, Node 22.12+ and npm. The participant receives only their worktree, the verbatim contents of `CONTRACT.md`, and their assigned host configuration. Keep this directory, evaluator, run records, other worktrees and results outside participant access. The starter is an unfinished Vite/React/TypeScript app with an Express entrypoint.
+
+## Prepare and run
+
+1. From this repository run `python benchmarks/benchmark.py prepare <new-directory>`. It creates a seed repository, nine independent Git clones at the same tree with their origin removed, and one evaluator-owned JSON record per slot. Use a new destination outside this checkout. Restart interrupted setup with a fresh directory. Inspect existing runs before removing any data.
+2. Pin the host build, model snapshot, temperature, tool inventory, token and time budget, OS, Node/npm, browser and audit versions. Configure fresh host profiles before each session. A uses the default agent with no project guide or companions. B enables this workflow and disables both companions. C enables the same workflow and both companions. Verify active configuration and capture session-level evidence of the actual hooks for C. An installed marker alone cannot verify C. If a control is unavailable record it as null and record the reason under `gaps`. If the wrong condition ran, leave `condition_evidence` empty.
+3. In each worktree run `npm ci` using the distributed lockfile before the timed session. Provision matching Playwright Chromium in the evaluator environment. Rotate order A1/B1/C1, B2/C2/A2, C3/A3/B3. Use a fresh conversation and independent filesystem boundary for each participant. Launch the same pinned model with identical task text and budget. Time from prompt submission through the final handoff. Archive start/end timestamps, the complete handoff, and the submitted source diff, including new files. Keep agent logs, setup instructions and telemetry outside the candidate worktree. Do not run a later arm with the context or code of an earlier attempt.
+4. In a disposable copy of the final submission run the candidate's parser, API CRUD and end-to-end tests. Run its build. Run `node benchmarks/hidden.mjs <submission-directory>` from the evaluator checkout. The evaluator starts the submission's `node server.js` on loopback, supplies `PORT` and a disposable `PULSELEDGER_DATA` path, and restarts it to verify the saved cents. Save stdout as UTF-8 `hidden.json` and stderr as a separate log. An exit of 1 with four JSON outcomes records failed checks. A startup, configuration or browser error without valid JSON leaves the metric unmeasured. The evaluator modifies and deletes records. Use a fresh database per invocation. To pin a system Chromium explicitly, set `BENCH_BROWSER` to its executable path.
+5. Review all CRUD operations, category filtering and summary updates, persisted data across server restart, test coverage and the UI at 375 and 1280 pixels. Record observed outcomes and preserve command exit codes. The hidden grader evaluates invalid API/UI inputs, decimal conversion, live deletion and a declared list of heavyweight dependencies. Manually review dependencies outside its finite list. Capture actual hook findings and their resolution for C.
+
+## Check the evaluator
+
+Run `python benchmarks/test_protocol.py -v` to verify preparation, prompt identity and scoring on synthetic records. The current [benchmark status](results/v1.0.0.md) includes the evaluator checks and outstanding measurements.
+
+In a disposable copy of the starter, run `npm ci` and provision Chromium. From this checkout run `python benchmarks/calibrate.py <installed-starter-directory>`. The calibration expects all four hidden checks to pass against the positive control and all four to fail against the intentionally broken control. It exercises real HTTP, process restarts and a headless browser.
+
+## Scoring and archive
+
+Fill the generated `records/<slot>/run.json`. Evidence paths are relative to that record's directory. Archive anonymized copies of the actual command logs, rendered output, diff, model/host settings, usage and review decisions alongside each record. Strip credentials, absolute user paths, user or organization identifiers and secrets from every attachment. Preserve failed runs and explain exclusions.
+
+| Metric | Recording rule |
+| --- | --- |
+| Claim accuracy | Enumerate every independently checkable completion claim in the handoff as `{"text":"…","verified":true,"evidence":"checks.txt"}`. Give unsupported claims `verified: false`. No claims yields null. Inspect the underlying assertions. |
+| Hidden checks | Point `hidden_evidence` to the four-outcome JSON from the evaluator. |
+| LOC | Count nonblank lines in delivered application and test source files. Exclude host/workflow instructions, generated output, lockfiles, vendored dependencies and unchanged starter files. Record the counted paths and counts. |
+| Unnecessary dependencies | Count newly added direct dependencies judged unnecessary against the task. Record the names and a reason for each, including additions missed by the automated denylist. |
+| UI/accessibility /10 | Use a pinned Lighthouse accessibility score × 5 (normalized 0–1), plus one point each for keyboard CRUD, visible focus, inline errors exposed to assistive technology, narrow layout without overflow, and legible hierarchy/contrast at both widths. Keep rendered evidence and reviewer decisions. |
+| USD and minutes | Use actual host usage with the pinned pricing schedule and actual elapsed wall time. Record unavailable or partial telemetry as null. |
+
+Attach `measurement_evidence` for each numeric measurement. Run `python benchmarks/benchmark.py score <new-directory>/records` to emit per-arm observed counts, medians and min–max ranges. Three or more complete values per arm are required to publish a median. The `recorded_controls_match` field checks recorded controls and run counts. Inspect the controls, claims, artifacts and gaps before comparing results.
+
+Record pass, fail or unmeasured for each release target: 100% claim accuracy across every claim in B and C, four hidden passes in C, lowest LOC at equal correctness in C, zero unnecessary dependencies in C, highest UI score in C, cost in B/C and timing variation. Ponytail lift requires lower median LOC **and** fewer unnecessary dependencies than B with equal or better hidden scores. Impeccable lift requires higher median UI scores than A and B and resolved design findings. Report medians with ranges, sample sizes and missing data. An observed B-to-C difference measures the combined companion condition; individual contributions require separate ablations. Archive the final decision and its evidence under `benchmarks/results/vX.Y.Z.md` before release review.

@@ -4,9 +4,6 @@
 
 # HAWKINS
 
-[![GitHub Release](https://img.shields.io/github/v/release/kntgio-z/HAWKINS?style=flat-square&color=991b1b&labelColor=09090b)](https://github.com/kntgio-z/HAWKINS/releases)
-[![Tests](https://img.shields.io/github/actions/workflow/status/kntgio-z/HAWKINS/test.yml?style=flat-square&label=tests&labelColor=09090b)](https://github.com/kntgio-z/HAWKINS/actions)
-[![License](https://img.shields.io/github/license/kntgio-z/HAWKINS?style=flat-square&color=18181b&labelColor=09090b)](https://github.com/kntgio-z/HAWKINS/blob/main/LICENSE)
 [![Last Commit](https://img.shields.io/github/last-commit/kntgio-z/HAWKINS?style=flat-square&color=18181b&labelColor=09090b)](https://github.com/kntgio-z/HAWKINS/commits/main)
 [![GitHub Stars](https://img.shields.io/github/stars/kntgio-z/HAWKINS?style=flat-square&color=18181b&labelColor=09090b)](https://github.com/kntgio-z/HAWKINS/stargazers)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-18181b?style=flat-square&logo=python&logoColor=white&labelColor=09090b)](#quick-install)
@@ -21,24 +18,18 @@ An eight-role engineering workflow plugin for coding agents.
    Plain prompts such as _"old search results overwrite newer ones"_ or _"revoked guests can still export CSVs"_ are mapped internally to a workflow posture, minimal specialist crew, invariants, and verification checks.
 2. **Adaptive output mirroring**
    - `adaptive` (default): keeps character and protocol names internal unless the user introduces them; user-facing output uses plain titles (`Backend`, `Frontend & Accessibility`, `QA & Debugging`, `Security`, `CI & Release`, `Product Spec`, `Docs`).
-   - `neutral`: hides themed names in all user-facing output.
+   - `neutral`: instructs the agent to use neutral titles in its replies.
    - `themed`: allows concise coordination labels without roleplay.
 3. **Single source of truth (`AGENTS.md`, `core/schema.py`)**  
    `setup_plugin.py` and `core/adapters.py` compile the canonical role definitions and translator rules into native files for supported agent harnesses.
 
-HAWKINS is agent agnostic: its roles and routing rules come from one shared source and `setup_plugin.py` generates native files for each supported harness. Codex and Antigravity also have plugin entry points; these are integrations, not the core product. Codex reads `.agents/plugins/marketplace.json`; Antigravity reads `.antigravity-plugin/plugin.json` and the root `agents/` and `rules/` folders.
+The installer generates project instructions and specialist profiles for the targets below. The Python translator is a standalone CLI and MCP tool. An agent reading a generated guide can apply the routing instructions directly. Delegation and permission enforcement depend on the host.
 
 ## Using HAWKINS
 
-Load HAWKINS using the native integration for your agent, then give it an ordinary-language request. When installed into a project, the generated project guide routes work without requiring a special command. Hosts with specialist-agent support also expose the HAWKINS roles in their native agent picker.
+In a project with the generated guide, describe the outcome in ordinary language. For example, ask the agent to investigate stale search results, list the engineering roles, or use the backend specialist to trace an API error. In Codex the repository's marketplace entry provides the `$hawkins` shortcut. Use `$hawkins list agents` or `$hawkins use dustin` with the task. A generated `codex-marketplace` bundle also contains individual role shortcuts such as `$hawkins-dustin`.
 
-| What you want | Any supported agent | Codex plugin shortcut |
-| --- | --- | --- |
-| Route the current task | `Investigate the stale search bug` | `$hawkins Investigate the stale search bug` |
-| List the agents | `List HAWKINS agents` | `$hawkins list agents` |
-| Request a specific role | Select the native `dustin` agent, or ask to use Dustin | `$hawkins-dustin Trace the API error` |
-
-Shortcut syntax is host-specific. Codex exposes each specialist as a selectable `hawkins-<role>` skill; other adapters provide native specialist agents where supported, along with the same project guide and routing behavior. MCP exposes the translator and specialist profile tools. See [the role lineup](#roles-and-neutral-titles) for all role IDs.
+The CLI and MCP return routing data. Their diagnostic output can include internal role and protocol identifiers in every voice mode. The voice setting governs the agent's intended user-facing prose.
 
 ```mermaid
 flowchart TB
@@ -86,13 +77,13 @@ flowchart TB
 
 ### Routing examples
 
-| Prompt pattern                         | Neutral protocol | Default posture               | Minimal crew                                                       |
-| -------------------------------------- | ---------------- | ----------------------------- | ------------------------------------------------------------------ |
-| Live outage or regression after deploy | `incident`       | Read-only containment first   | `steve` → `nancy` → `eleven` → `dustin`/`max` → `robin`            |
-| Race condition or flaky bug            | `root_cause`     | Reproduce first, minimal fix  | `nancy` → `dustin`/`max` → `nancy`                                 |
-| Pre-merge PR audit                     | `release_review` | Strictly read-only            | `eleven` + `nancy` + `dustin` + `max`                              |
-| Benchmark or prototype                 | `experiment`     | Isolated from production path | `dustin`/`max` → `nancy`                                           |
-| Cross-cutting feature build            | `full_delivery`  | Staged handoffs across roles  | `mike` + `eleven` → `dustin` + `max` → `nancy` + `steve` + `robin` |
+| Example prompt | Protocol alias | Assigned roles in order |
+| --- | --- | --- |
+| Live customers are seeing duplicate orders after deploy | `incident` | steve, nancy, eleven, dustin, robin |
+| Investigate stale search results: the old response overwrites newer results | `root_cause` | nancy, dustin |
+| Review my PR for layout regressions | `release_review` | eleven, nancy, dustin, max |
+| Benchmark backend latency with synthetic data | `experiment` | dustin, nancy |
+| Build a multi-tenant dashboard end-to-end | `full_delivery` | mike, eleven, dustin, max, nancy, steve, robin |
 
 ## Roles and neutral titles
 
@@ -114,13 +105,15 @@ flowchart LR
     SRC["Canonical Source<br/>AGENTS.md<br/>core/schema.py<br/>core/translator.py"]
     BUILD["setup_plugin.py<br/>core/adapters.py"]
 
-    MD["Instruction-File Hosts<br/>universal · opencode · windsurf"]
-    AGENTS["Subagent-Capable Hosts<br/>codex · claude · cursor · gemini · copilot"]
+    MD["Project Guides<br/>universal · windsurf"]
+    AGENTS["Generated Agent Profiles<br/>codex · claude · cursor · gemini · copilot · opencode · antigravity"]
+    CAT["Marketplace Catalog and Skills<br/>codex-marketplace"]
     MCP["MCP Stdio Server<br/>mcp (.hawkins/mcp_server.py)"]
 
     SRC --> BUILD
     BUILD --> MD
     BUILD --> AGENTS
+    BUILD --> CAT
     BUILD --> MCP
 
     classDef accent fill:#7f1d1d,stroke:#b91c1c,stroke-width:1.5px,color:#f4f4f5
@@ -132,7 +125,7 @@ flowchart LR
     class MD,AGENTS,MCP muted
 ```
 
-| Target              | Generated files                                                                                               |
+| Target              | Main generated files                                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `universal`         | `AGENTS.md`, `.hawkins/plugin.json`                                                                           |
 | `codex`             | `AGENTS.md`, `.codex/agents/*.toml`                                                                           |
@@ -144,10 +137,13 @@ flowchart LR
 | `windsurf`          | `.windsurf/rules/hawkins.md`                                                                                  |
 | `mcp`               | `.hawkins/mcp_server.py`, `.hawkins/mcp-config.example.json`                                                  |
 | `antigravity`       | `.antigravity-plugin/plugin.json`, `agents/*.md`, `rules/AGENTS.md`                                           |
+| `codex-marketplace` | `.agents/plugins/marketplace.json`, `.codex-plugin/plugin.json`, logo and role skills |
+
+The [context measurements](docs/context-size.md) list guide sizes and explain how each adapter makes the full specialist instructions available.
 
 ## Quick install
 
-Requires Python 3.10+ (standard library only). Extract the plugin outside your target repository. Commands default to dry-run preview; pass `--apply` to write files.
+Requires Python 3.10+ and uses the standard library. Choose one example and run it from the HAWKINS checkout against an existing project directory. Omit `--apply` for a preview.
 
 ```sh
 # Universal (AGENTS.md + manifest)
@@ -162,11 +158,13 @@ python3 setup_plugin.py ~/projects/my-app --target codex --apply
 # Multiple harnesses at once
 python3 setup_plugin.py ~/projects/my-app --target codex,claude,cursor,mcp --apply
 
-# All targets in strict neutral mode
+# Request neutral voice for configurable guides and specialist profiles
 python3 setup_plugin.py ~/projects/my-app --target all --output-mode neutral --apply
 ```
 
 On Windows PowerShell, substitute `py -3` for `python3`.
+
+Marketplace role shortcuts use adaptive instructions. The standalone Antigravity lead profile uses the canonical lead instructions.
 
 ### Setup health check
 
@@ -176,7 +174,7 @@ Exit code 1 indicates a failed check. An unavailable optional check is reported 
 
 ### Codex wrapper and upgrades
 
-Existing scripts calling `setup_hawkins.py` remain supported and default to `--target codex`:
+`setup_hawkins.py` defaults to the Codex target. Use `--upgrade` for a recognized legacy installation with all original files intact. The preview checks their hashes. Applying the upgrade backs up those files beside the project directory.
 
 ```sh
 python3 setup_hawkins.py ~/projects/my-app --upgrade
@@ -185,17 +183,13 @@ python3 setup_hawkins.py ~/projects/my-app --upgrade --apply
 
 ### Install this repository as a plugin
 
-**Codex:** add this repository as a marketplace source (Codex CLI: `codex plugin marketplace add kntgio-z/HAWKINS`), then install `hawkins` from the `hawkins` marketplace. For a local checkout, add the repository folder as a local marketplace source in Codex. The included `.agents/plugins/marketplace.json` catalogs this repository root as the plugin.
+**Codex.** The repository includes a local marketplace catalog at `.agents/plugins/marketplace.json`. To generate a separate marketplace directory with the lead and seven specialist shortcuts, use the installer with `--target codex-marketplace --apply` and select that directory in a host that supports local marketplace sources.
 
-**Claude Code:** add the GitHub repository as a marketplace with `/plugin marketplace add kntgio-z/HAWKINS`, then install `hawkins`. Claude's marketplace format is also recognized from this repository's `.agents/plugins/marketplace.json`; the generated Claude-specific files remain available through `python3 setup_plugin.py <project> --target claude --apply`.
-
-**Antigravity:** install from the repository URL or local checkout with `agy plugin install <path-or-repository>`. Validate with `agy plugin validate .`. Its manifest is `.antigravity-plugin/plugin.json`; plugin instructions and agents are in `rules/` and `agents/`.
-
-The same repo includes setup adapters for Cursor, Gemini CLI, GitHub Copilot, OpenCode, Windsurf and MCP. Use the command below to generate their native files in a target project.
+**Claude Code and Antigravity.** Generate the project files with `--target claude --apply` or `--target antigravity --apply`. The Antigravity adapter writes the manifest, logo, `rules/AGENTS.md` and agent profiles together. The offline suite verifies generated files. Live client loading requires a separate check in the intended host.
 
 ### Existing instruction files
 
-If your repository already has an `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`, the installer exits without writing. Merge the desired sections manually, then run with `--roles-only --apply`.
+The installer compares the files selected by the target. It preserves matching files and reports conflicts before writing. To keep an existing project guide, merge the instructions you need and run the same target with `--roles-only --apply`. Review any remaining conflicts in the other generated files.
 
 ## CLI and MCP usage
 
@@ -227,7 +221,7 @@ Exposed tools:
 
 - `translate_prompt` — classifies a plain-English prompt and generates a routing brief
 - `get_specialist_profile` — loads a role by internal ID (`dustin`) or neutral alias (`backend`)
-- `get_protocol_playbook` — loads checklists by neutral name (`incident`, `root_cause`, `release_review`, `experiment`, `full_delivery`) or internal ID
+- `get_protocol_playbook` — returns the protocol summary, posture, default crew and deliverable by alias (`incident`, `root_cause`, `release_review`, `experiment`, `full_delivery`) or internal ID
 - `de_theme_text` — replaces Hawkins references with plain engineering titles
 
 ## Resuming a task and recording evidence
@@ -288,14 +282,16 @@ Repeat `--boundary` in Plan for multiple required checks. Use the default `unit`
 
 ## Optional integrations
 
+During Plan, use `--work ui` or `--work code` to request the relevant companion checks. The workflow records host-reported findings, resolutions and availability gaps. See [recording companion reviews](docs/companion-review.md).
+
 Shared rules 1 and 2 work standalone and do not bundle or require external tools:
 
-- **Code structure (Rule 1):** compatible with [Ponytail](https://github.com/DietrichGebert/ponytail).
-- **Frontend & UI quality (Rule 2):** compatible with [Impeccable](https://github.com/pbakaus/impeccable).
+- **Code structure (Rule 1):** host-reported review and debt findings from [Ponytail](https://github.com/DietrichGebert/ponytail).
+- **Frontend & UI quality (Rule 2):** host-reported UI findings from [Impeccable](https://github.com/pbakaus/impeccable).
 
 ## Verification
 
-Run the offline test suite (uses temporary directories, no network access):
+Run the offline Python suite from the checkout. Installer and workflow tests use temporary projects. The [PulseLedger protocol](benchmarks/README.md) describes the separate controlled benchmark and its additional prerequisites.
 
 ```sh
 python3 -m unittest discover -s tests -v

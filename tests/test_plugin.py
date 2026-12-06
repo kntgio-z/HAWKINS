@@ -329,6 +329,13 @@ class InstallerTests(unittest.TestCase):
         out = self.run_cli("setup_plugin.py", "--target", "codex,claude,cursor,mcp", "--apply")
         self.assertIn("Created 0 files", out)
 
+    def test_codex_marketplace_target_is_installable(self):
+        self.run_cli("setup_plugin.py", "--target", "codex-marketplace", "--apply")
+        self.assertTrue((self.project / ".codex-plugin/plugin.json").is_file())
+        self.assertTrue((self.project / "skills/hawkins/SKILL.md").is_file())
+        self.assertTrue((self.project / "skills/hawkins-hopper/SKILL.md").is_file())
+        self.assertEqual(len(list((self.project / "skills").glob("hawkins-*/SKILL.md"))), 8)
+
     def test_backwards_compatible_setup_hawkins_wrapper(self):
         self.run_cli("setup_hawkins.py", "--apply")
         self.assertTrue((self.project / "AGENTS.md").is_file())

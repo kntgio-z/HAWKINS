@@ -195,7 +195,8 @@
     "opencode",
     "windsurf",
     "mcp",
-    "antigravity"
+    "antigravity",
+    "codex-marketplace"
   ],
   "middleman": {
     "entrypoint": "core/translator.py",

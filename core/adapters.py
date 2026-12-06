@@ -46,6 +46,7 @@ SUPPORTED_TARGETS = (
     "windsurf",
     "mcp",
     "antigravity",
+    "codex-marketplace",
 )
 
 

@@ -155,7 +155,7 @@ def _install(
     *,
     confirm_apply: bool = False,
 ) -> int:
-    parser = DiagnosticParser(description=__doc__)
+    parser = DiagnosticParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("project", type=Path, nargs="?", help="existing project root (omit with --global)")
     parser.add_argument("--global", dest="global_install", action="store_true",
                         help="install user-level skills for codex or claude; requires --target")

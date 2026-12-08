@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import sys
 
-from core.redaction import sanitize
 from core.schema import ROOT
 from core.translator import main as translator_main
 import setup_plugin
@@ -41,7 +40,7 @@ def _print_help() -> int:
         "       hawkins init [options]\n"
         "       hawkins --global --target codex,claude [--apply]\n"
         "       hawkins doctor [--target TARGETS]\n"
-        '       hawkins translate "<prompt>" [--format text|json|markdown]\n\n'
+        '       hawkins translate "<prompt>" [--format json|markdown]\n\n'
         "Examples:\n"
         "  hawkins --init                  Run interactive setup Q&A in current directory\n"
         "  hawkins --init --yes            Quick setup with detected defaults\n"
@@ -68,6 +67,9 @@ def main(argv: list[str] | None = None) -> int:
         raw = ["--doctor", *raw[1:]]
 
     dry_run = "--dry-run" in raw
+    if dry_run and "--apply" in raw:
+        print("error: --dry-run and --apply cannot be used together", file=sys.stderr)
+        return 2
     filtered = [item for item in raw if item != "--dry-run"]
     if not _has_project_arg(filtered) and "--global" not in filtered:
         filtered = [".", *filtered]
@@ -77,11 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         filtered = [*filtered, "--apply"]
 
     confirm_apply = is_init and not dry_run and "--apply" not in filtered and "--doctor" not in filtered
-    try:
-        return setup_plugin.main(filtered, confirm_apply=confirm_apply)
-    except OSError as exc:
-        print(sanitize(str(exc)), file=sys.stderr)
-        return 1
+    return setup_plugin.main(filtered, confirm_apply=confirm_apply)
 
 
 if __name__ == "__main__":

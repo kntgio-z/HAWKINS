@@ -168,9 +168,15 @@ def resolve_protocol(raw: str) -> str:
 def handle_request(
     msg: dict[str, Any], *, default_output_mode: str = "adaptive", agents_path: Path | None = None
 ) -> dict[str, Any] | None:
+    if not isinstance(msg, dict) or not isinstance(msg.get("method"), str):
+        return {"jsonrpc": "2.0", "id": None,
+                "error": {"code": -32600, "message": "Invalid request: expected an object with a method."}}
     method = msg.get("method")
     req_id = msg.get("id")
-    params = msg.get("params") or {}
+    params = msg.get("params", {})
+    if not isinstance(params, dict):
+        return {"jsonrpc": "2.0", "id": req_id,
+                "error": {"code": -32602, "message": "Invalid params: expected an object."}}
 
     if method == "notifications/initialized":
         return None
@@ -195,6 +201,7 @@ def handle_request(
     if method == "tools/call":
         name = params.get("name")
         args = params.get("arguments") or {}
+        extra_content = []
         try:
             if name == "translate_prompt":
                 mode = args.get("output_mode") or default_output_mode
@@ -205,6 +212,11 @@ def handle_request(
                     if fmt == "markdown"
                     else json.dumps(sanitize(env.to_dict()), indent=2)
                 )
+                if env.request_category == "project_setup":
+                    playbook = HERE / "reference/setup.md"
+                    if not playbook.is_file():
+                        playbook = HERE / "skills/hawkins/reference/setup.md"
+                    extra_content.append({"type": "text", "text": sanitize(playbook.read_text(encoding="utf-8"))})
             elif name == "get_specialist_profile":
                 role_id = resolve_role(args["role"])
                 mode = args.get("output_mode") or default_output_mode
@@ -238,7 +250,7 @@ def handle_request(
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
-                "result": {"content": [{"type": "text", "text": text}], "isError": False},
+                "result": {"content": [{"type": "text", "text": text}, *extra_content], "isError": False},
             }
         except Exception as exc:
             try:

@@ -6,7 +6,7 @@ argument-hint: "[init|setup|teach · build|debug|review|plan|incident|experiment
 
 # HAWKINS
 
-The plugin entry for this main workflow is `$hawkins:hawkins` / `/hawkins:hawkins`. Treat it as the base workflow, not as an agent ID.
+Use `$hawkins` / `/hawkins` for the main workflow, including `$hawkins init` / `/hawkins init` for optional setup directly in the agent or harness chat. A host may display the plugin entry with a namespace; treat that entry as the same base workflow, not as an agent ID.
 
 Use this skill whenever the user invokes `/hawkins`, `$hawkins`, `/hawkins:<agent>`, `$hawkins:<agent>`, or asks to run the HAWKINS engineering workflow.
 
@@ -16,7 +16,7 @@ Read the project's existing instructions and `.hawkins.md` if present. Load its 
 
 A missing `.hawkins.md` is not a setup gate. Inspect the repository and proceed with the task using the installed voice policy (default `adaptive`). Ask only if missing information materially affects that task. Do not create project configuration or install profiles merely because this skill is installed globally.
 
-For an explicit `init`, `setup`, or `teach` request, read [reference/setup.md](reference/setup.md). Save or refresh project context, then continue any accompanying task. `list agents` and `doctor` do not require setup.
+For an explicit `$hawkins init`, `/hawkins init`, `setup`, or `teach` request, read [reference/setup.md](reference/setup.md) and carry out setup in the current project from chat. Inspect the repository, ask only about material gaps, and save or refresh `.hawkins.md`, then continue any accompanying task. Do not require a terminal command for this context setup. `list agents` and `doctor` do not require setup.
 
 ## 2. Subcommands and Routing
 

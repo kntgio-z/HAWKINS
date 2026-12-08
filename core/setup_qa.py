@@ -35,7 +35,6 @@ class SetupQuestion:
     key: str
     prompt: str
     hint: str
-    required: bool = False
 
 
 SETUP_QUESTIONS: tuple[SetupQuestion, ...] = (
@@ -294,8 +293,8 @@ def render_hawkins_md(answers: dict[str, object]) -> str:
 
     return (
         "# HAWKINS Project Setup\n\n"
-        "> Loaded automatically by `/hawkins` and HAWKINS agents. "
-        "Re-run `/hawkins init` (or `setup_plugin.py . --init`) to update.\n\n"
+        "> Loaded automatically by `$hawkins`, `/hawkins`, and HAWKINS agents. "
+        "Send `$hawkins init` or `/hawkins init` in agent chat to update.\n\n"
         "## Configuration\n\n"
         f"- **Project:** {project_name}\n"
         f"- **Harnesses:** {targets_line}\n"

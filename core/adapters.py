@@ -421,6 +421,7 @@ def render_universal(
         files.update(_render_hawkins_skill("universal", output_mode))
     files[Path(".hawkins/workflow.json")] = build_workflow_manifest(output_mode)
     files[Path(".hawkins/AGENTS.md")] = _guide_for_mode(output_mode, agents_path)
+    files[Path(".hawkins/reference/setup.md")] = (ROOT / "skills/hawkins/reference/setup.md").read_text(encoding="utf-8")
     for rel in ("core/__init__.py", "core/schema.py", "core/translator.py", "core/evidence.py",
                 "core/redaction.py", "core/capabilities.py", "mcp_server.py", "workflow.py"):
         files[Path(".hawkins") / rel] = (ROOT / rel).read_text(encoding="utf-8")
@@ -443,7 +444,6 @@ def render_antigravity(
         files.update(_render_hawkins_skill("antigravity", output_mode))
     files[Path("agents/hopper.md")] = f"---\nname: hopper\ndescription: Lead & Integrator: scopes and coordinates engineering work.\n---\n\n{parsed['lead']}\n"
     for role_id in SPECIALISTS:
-        spec = SPECIALISTS[role_id]
         desc = _role_description(role_id, output_mode)
         body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
         files[Path("agents") / f"{role_id}.md"] = f"---\nname: {role_id}\ndescription: {desc}\n---\n\n{body}\n"

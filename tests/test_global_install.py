@@ -37,7 +37,7 @@ class GlobalInstallTests(unittest.TestCase):
             self.assertIn("## Specialists", guide)
             for host in (".agents", ".claude"):
                 skill = (home / host / "skills/hawkins/SKILL.md").read_text(encoding="utf-8")
-                for shorthand in ("$hawkins:<agent>", "/hawkins:<agent>"):
+                for shorthand in ("$hawkins:<agent>", "/hawkins:<agent>", "$hawkins init", "/hawkins init"):
                     self.assertIn(shorthand, skill)
 
     def test_conflict_blocks_all_writes(self):

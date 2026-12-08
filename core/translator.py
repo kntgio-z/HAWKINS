@@ -210,19 +210,15 @@ def _build_assignments(
     trivial: bool,
     voice: str,
 ) -> tuple[str, list[RoleAssignment]]:
-    def label(role_id: str) -> str:
-        spec = SPECIALISTS[role_id]
-        return spec.character if voice == "themed" else spec.neutral_title
-
     def mk(role_id: str, phase: str, reason: str, force_ro: bool | None = None) -> RoleAssignment:
-        spec = SPECIALISTS[role_id]
+        spec = LEAD_SPEC if role_id == LEAD_SPEC.id else SPECIALISTS[role_id]
         ro = spec.read_only_default if force_ro is None else force_ro
         if read_only:
             ro = True
         return RoleAssignment(
             role_id=role_id,
             phase=phase,
-            display_name=label(role_id),
+            display_name=spec.character if voice == "themed" else spec.neutral_title,
             internal_name=spec.character,
             read_only=ro,
             reason=reason,
@@ -235,6 +231,20 @@ def _build_assignments(
         if role_id not in seen:
             seen.add(role_id)
             ordered.append(mk(role_id, phase, reason, force_ro))
+
+    if category == "project_setup":
+        add("robin", "implementation", "Follow the installed hawkins skill's reference/setup.md: inspect project context, "
+            "ask only about material gaps, and save or refresh .hawkins.md when writes are permitted. "
+            "Continue any accompanying task after setup.")
+        return "solo", ordered
+
+    if category == "diagnostics":
+        add("steve", "diagnostics", "Inspect project setup and installed harness files read-only; report health and gaps.", True)
+        return "solo", ordered
+
+    if category == "list_agents":
+        add("hopper", "information", "List the lead and seven specialists with their responsibilities; do not start work.", True)
+        return "solo", ordered
 
     if protocol_id == "the_party":
         add("mike", "first_move", "Define user journeys, boundaries, and acceptance criteria.", True)
@@ -393,7 +403,20 @@ def translate_prompt(prompt: str, *, output_mode: str = "adaptive") -> Translati
 
     if selected_role:
         read_only = read_only or selected_role.read_only_default
+    command = re.match(
+        r"^[/$]hawkins(?:\s*:\s*hawkins)?\s+(init|setup|teach|plan|spec|doctor|list\s+agents)(?:\s|$)",
+        cleaned, re.I,
+    )
     category = _infer_category(cleaned, protocol_id, domain_scores, read_only)
+    if command:
+        category = {
+            "init": "project_setup", "setup": "project_setup", "teach": "project_setup",
+            "plan": "requirements_planning", "spec": "requirements_planning",
+            "doctor": "diagnostics", "list agents": "list_agents",
+        }[" ".join(command.group(1).lower().split())]
+        if category != "project_setup":
+            read_only = True
+            protocol_id = "focused_delivery"
     if selected_role:
         crew_size = "solo"
         assignments = [RoleAssignment(
@@ -440,7 +463,11 @@ def translate_prompt(prompt: str, *, output_mode: str = "adaptive") -> Translati
                 "Avoid destructive commands, production writes, or publishing without explicit authorization.",
             ]
         ),
-        "deliverable": proto.deliverable,
+        "deliverable": {
+            "requirements_planning": "Read-only scope, boundaries, and acceptance examples; no implementation.",
+            "diagnostics": "Read-only setup health report with gaps and recovery steps.",
+            "list_agents": "Lead and specialist lineup with responsibilities; no task execution.",
+        }.get(category, proto.deliverable),
         "handoff_template": (
             "[Owner], take [specific outcome]. Allowed paths: [paths]. "
             "Coordinate on [shared contract] before changing it. Preserve [invariant]. "

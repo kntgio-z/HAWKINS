@@ -65,6 +65,7 @@ class RedactionTests(unittest.TestCase):
             (["-m", "core.translator", "--de-theme", "trace " + secret], 0),
             (["setup_plugin.py", "--target", secret, "."], 2),
             (["setup_hawkins.py", str(ROOT / secret / "absent")], 1),
+            (["hawkins_cli.py", str(ROOT / secret / "absent")], 1),
         ):
             process = subprocess.run([sys.executable, *args], cwd=ROOT, env=env, text=True, capture_output=True)
             self.assertEqual(process.returncode, expected)

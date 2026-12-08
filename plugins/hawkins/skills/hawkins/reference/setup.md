@@ -1,6 +1,6 @@
 # Optional project context (`init` / `setup` / `teach`)
 
-Use this playbook only when the user requests setup or a context refresh. A globally installed skill works without `.hawkins.md` and does not require project installation.
+Use this playbook when the user enters `$hawkins init` or `/hawkins init` in the agent or harness chat, or otherwise requests setup or a context refresh. Perform the steps below in the current project; no terminal command is required to save context. A globally installed skill works without `.hawkins.md` and does not require project installation.
 
 ## Inspect first
 

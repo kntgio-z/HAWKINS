@@ -24,7 +24,9 @@ codex plugin marketplace add ./HAWKINS
 codex plugin add hawkins@hawkins
 ```
 
-Reload Codex, then select a HAWKINS entry in the skill picker: `$hawkins:hawkins` for the workflow, or `$hawkins:nancy`, `$hawkins:dustin`, etc. Each role is an actual `skills/<role>/SKILL.md` in the plugin. Claude Code uses `/hawkins:nancy`; see [plugin setup](SETUP.md#plugin-installation-separate-picker-entries).
+Reload Codex, then use `$hawkins <task>` for the workflow, or `$hawkins:nancy`, `$hawkins:dustin`, etc. Claude Code uses `/hawkins <task>` and `/hawkins:<agent>`. Each role is an actual `skills/<role>/SKILL.md` in the plugin. The harness controls picker labels and may display a namespaced workflow entry; select that entry if it does not recognize the short form. See [plugin setup](SETUP.md#plugin-installation-separate-picker-entries).
+
+For optional setup directly in your agent/harness chat, send `$hawkins init` (Codex) or `/hawkins init` (other agents). The agent reads the project, asks only about missing context, and saves or refreshes `.hawkins.md`. No terminal command is needed for this context setup; installing project guides or specialist profiles is a separate option.
 
 Both marketplace catalogs install only `plugins/hawkins/`: the skill instructions, their references, and plugin manifests. Application code, tests, benchmarks, and local files are excluded from this package.
 
@@ -51,7 +53,7 @@ hawkins --global --target codex --apply
 
 The first command previews; the second writes. Use `--target claude` or `--target codex,claude` for Claude Code or both tools. Global installation currently supports these two tools and includes the workflow instructions, without project guides, specialist profiles, or a local Python runtime.
 
-Reload your coding tool, open a project, and invoke `$hawkins <task>` in Codex or `/hawkins <task>` in Claude Code. Project context is optional: `/hawkins init` saves it when you want it.
+Reload your coding tool, open a project, and invoke `$hawkins <task>` in Codex or `/hawkins <task>` in Claude Code. Project context is optional: send `$hawkins init` or `/hawkins init` in chat to save or refresh it.
 
 ### For a project and its team
 
@@ -218,6 +220,8 @@ python3 -m core.translator "Review my PR against main without editing files" --f
 
 Install with `--target mcp --apply`, then register `.hawkins/mcp_server.py` in your MCP client (see `.hawkins/mcp-config.example.json`):
 
+The runtime includes `.hawkins/reference/setup.md`. Translating `$hawkins init` or `/hawkins init` returns that playbook alongside the routing result; translation itself does not write project context.
+
 ```json
 {
   "mcpServers": {
@@ -300,6 +304,8 @@ Shared rules 1 and 2 work standalone and do not bundle or require external tools
 
 - **Code structure (Rule 1):** host-reported review and debt findings from [Ponytail](https://github.com/DietrichGebert/ponytail).
 - **Frontend & UI quality (Rule 2):** host-reported UI findings from [Impeccable](https://github.com/pbakaus/impeccable).
+
+The [companion specialization map](AGENTS.md#companion-specializations) assigns these skills and commands to each role. Specialists read the installed playbook when its trigger matches their task; unavailable companions fall back to the shared rules with an explicit availability gap. Reviews remain read-only, and command selection does not authorize installation or unrelated changes.
 
 ## Verification
 

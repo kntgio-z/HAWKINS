@@ -10,7 +10,7 @@ codex plugin marketplace add ./HAWKINS
 codex plugin add hawkins@hawkins
 ```
 
-For an existing checkout, replace `./HAWKINS` with its absolute path. Reload Codex after installation. Select `$hawkins:hawkins` for the main workflow or one of `$hawkins:hopper`, `$hawkins:dustin`, `$hawkins:max`, `$hawkins:nancy`, `$hawkins:robin`, `$hawkins:mike`, `$hawkins:eleven`, `$hawkins:steve`.
+For an existing checkout, replace `./HAWKINS` with its absolute path. Reload Codex after installation. Use `$hawkins` for the main workflow or one of `$hawkins:hopper`, `$hawkins:dustin`, `$hawkins:max`, `$hawkins:nancy`, `$hawkins:robin`, `$hawkins:mike`, `$hawkins:eleven`, `$hawkins:steve`.
 
 In Claude Code, run these as two separate prompts, using your checkout path:
 
@@ -19,7 +19,13 @@ In Claude Code, run these as two separate prompts, using your checkout path:
 /plugin install hawkins@hawkins
 ```
 
-Then use `/hawkins:hawkins` or `/hawkins:<agent>`. No project setup questionnaire is required. Optional `/hawkins:hawkins init` saves project context.
+Then use `/hawkins` or `/hawkins:<agent>`. No project setup questionnaire is required. The harness controls picker labels and may display a namespaced workflow entry; select that entry and pass your task or `init` if it does not recognize the short form.
+
+### Optional setup in agent chat
+
+After installation, open your project and send `$hawkins init` (Codex) or `/hawkins init` (other agents) directly in the agent/harness chat. The agent follows [the setup playbook](skills/hawkins/reference/setup.md): it reads existing project information, asks only about material gaps, and saves or refreshes `.hawkins.md`. Future calls load that context. No terminal command or Python runtime is needed for this context setup.
+
+If you also want shared project guides or specialist profiles, request them explicitly or use the [project installer](#project-installation) below.
 
 Both catalogs select `plugins/hawkins/`, rather than the repository root. Its manifests point at `skills/`; each agent lives in `skills/<agent>/SKILL.md` and reads the canonical role instructions in the packaged `AGENTS.md`. The coding tool manages cache paths and plugin namespaces. Do not manually edit its cache. This follows the [OpenAI plugin packaging format](https://developers.openai.com/plugins/build/plugins).
 
@@ -92,6 +98,8 @@ The CLI scans manifests and context filenames; an agent can read the actual docu
 Commit `.hawkins.md` and generated guides/profiles if the team should share them. Keep `.hawkins-workflow.sqlite3` local. Installing the skill globally does not require project files; explicitly invoking `/hawkins init` can save optional context later.
 
 ## Useful commands
+
+`--dry-run` and `--apply` are mutually exclusive; combining them exits without writing files. Installer flags must be spelled in full.
 
 ```sh
 # Preview project setup without writing

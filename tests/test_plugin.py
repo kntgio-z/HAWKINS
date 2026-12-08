@@ -157,8 +157,10 @@ class TranslatorMiddlemanTests(unittest.TestCase):
 
     def test_plugin_main_skill_uses_automatic_routing(self):
         for sigil in ("$", "/"):
-            env = translate_prompt(f"{sigil}hawkins:hawkins update README setup documentation")
-            self.assertEqual([a.role_id for a in env.assignments], ["robin"])
+            for name in ("hawkins", "hawkins:hawkins"):
+                with self.subTest(sigil=sigil, name=name):
+                    env = translate_prompt(f"{sigil}{name} update README setup documentation")
+                    self.assertEqual([a.role_id for a in env.assignments], ["robin"])
 
     def test_agent_shorthands_override_automatic_routing(self):
         for sigil in ("$", "/"):
@@ -170,6 +172,44 @@ class TranslatorMiddlemanTests(unittest.TestCase):
                         self.assertEqual(env.crew_size, "solo")
                         self.assertFalse(env.requires_handoffs)
                         self.assertEqual(env.assignments[0].read_only, role in {"mike", "eleven"})
+
+    def test_chat_setup_routes_to_context_playbook(self):
+        for sigil in ("$", "/"):
+            for name in ("hawkins", "HAWKINS", "hawkins:hawkins"):
+                for command in ("init", "setup", "teach"):
+                    with self.subTest(sigil=sigil, name=name, command=command):
+                        env = translate_prompt(f"{sigil}{name} {command}")
+                        self.assertEqual(env.request_category, "project_setup")
+                        self.assertEqual([a.role_id for a in env.assignments], ["robin"])
+                        self.assertIn("reference/setup.md", env.assignments[0].reason)
+                        self.assertIn(".hawkins.md", env.assignments[0].reason)
+
+    def test_chat_setup_preserves_scope_and_read_only_requests(self):
+        env = translate_prompt("/hawkins init inspect only; do not edit files")
+        self.assertEqual(env.request_category, "project_setup")
+        self.assertEqual(env.execution_posture, "read-only")
+        self.assertTrue(env.assignments[0].read_only)
+        for prompt in ("initialize the database", "/hawkins initialize database",
+                       "/hawkins init-db", "/hawkins setup_database", "/hawkins:dustin init"):
+            with self.subTest(prompt=prompt):
+                self.assertNotEqual(translate_prompt(prompt).request_category, "project_setup")
+        self.assertEqual(translate_prompt("/hawkins:dustin init").assignments[0].role_id, "dustin")
+
+    def test_chat_setup_through_cli_and_mcp(self):
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "hawkins_cli.py"), "translate", "$hawkins init", "--format", "json"],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["request_category"], "project_setup")
+        response = mcp_server.handle_request({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "translate_prompt", "arguments": {"prompt": "/hawkins init"}},
+        })
+        self.assertFalse(response["result"]["isError"])
+        payload = json.loads(response["result"]["content"][0]["text"])
+        self.assertEqual(payload["request_category"], "project_setup")
+        self.assertEqual([a["role_id"] for a in payload["assignments"]], ["robin"])
 
     def test_agent_shorthands_preserve_posture_and_voice(self):
         env = translate_prompt("$HAWKINS :NANCY review my PR", output_mode="neutral")

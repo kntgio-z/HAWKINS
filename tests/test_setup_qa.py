@@ -497,7 +497,7 @@ class SetupQATests(unittest.TestCase):
                 ref_rel = Path(skill_root) / "hawkins/reference/setup.md"
                 self.assertIn(skill_rel, files)
                 self.assertIn(ref_rel, files)
-                for shorthand in ("$hawkins:<agent>", "/hawkins:<agent>"):
+                for shorthand in ("$hawkins:<agent>", "/hawkins:<agent>", "$hawkins init", "/hawkins init"):
                     self.assertIn(shorthand, files[skill_rel])
                 self.assertIn(skill_root, _LAYOUTS[target])
                 with TemporaryDirectory() as tmp:

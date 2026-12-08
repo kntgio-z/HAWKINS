@@ -1,4 +1,4 @@
-"""Impeccable-style project inspection and Q&A setup for HAWKINS.
+"""Project inspection and Q&A setup for HAWKINS.
 
 Scans a project read-only, runs a focused Q&A for gaps, and renders `.hawkins.md`
 so future `/hawkins` calls load project context without repeating setup.
@@ -40,39 +40,19 @@ class SetupQuestion:
 
 SETUP_QUESTIONS: tuple[SetupQuestion, ...] = (
     SetupQuestion(
-        key="targets",
-        prompt="Which agent harness(es) do you use here? (comma-separated)",
-        hint=f"Options: {', '.join(SUPPORTED_TARGETS)}, all",
-    ),
-    SetupQuestion(
-        key="output_mode",
-        prompt="Preferred response voice mode? (adaptive / neutral / themed)",
-        hint="adaptive keeps Hawkins names internal unless you use them; neutral never exposes them; themed allows concise labels.",
-    ),
-    SetupQuestion(
         key="project_summary",
         prompt="What does this project do and who is it for? (1-2 sentences)",
-        hint="Captures product purpose and primary users so routing matches real stakes.",
-    ),
-    SetupQuestion(
-        key="invariants",
-        prompt="What must never silently break? (APIs, auth/tenant boundaries, migrations, UI contracts)",
-        hint="Comma-separated or short note; leave blank for standard compatibility & auth preservation.",
-    ),
-    SetupQuestion(
-        key="verification",
-        prompt="What are the canonical test, lint, and build commands?",
-        hint="Commands HAWKINS should run to verify changes.",
+        hint="Press Enter to keep the detected workspace description.",
     ),
     SetupQuestion(
         key="boundaries",
-        prompt="Any protected files, environments, or commands to never modify or run automatically?",
-        hint="e.g. production deploys, billing webhooks, infra/*.tf, secrets.",
+        prompt="Any project-specific constraints or protected areas we should know about?",
+        hint="e.g. preserve webhook idempotency; never run production migrations. Standard safeguards always remain.",
     ),
     SetupQuestion(
-        key="include_workflow",
-        prompt="Include local `.hawkins/` workflow ledger and MCP server? (yes / no)",
-        hint="Adds `.hawkins/workflow.py` and `.hawkins/mcp_server.py` alongside your chosen harness.",
+        key="verification",
+        prompt="Which command should verify changes?",
+        hint="No checks were detected. Enter a test, lint, or build command, or keep the general guidance.",
     ),
 )
 
@@ -254,33 +234,20 @@ def run_interactive_qa(
     if inspection["context_files"]:
         output_fn(f"  Context files:      {', '.join(inspection['context_files'])}")  # type: ignore[arg-type]
     output_fn("")
+    output_fn(f"  Selected harnesses: {', '.join(answers['targets'])}")
+    output_fn(f"  Output voice:       {answers['output_mode']}")
+    output_fn("Use --target / --output-mode to change configuration; --answers can override detected checks.")
     output_fn("Press Enter to accept the bracketed default for any question.")
 
     for q in SETUP_QUESTIONS:
+        if q.key == "verification" and inspection["suggested_commands"]:
+            continue
         current = answers[q.key]
-        if q.key == "targets":
-            default_display = ",".join(current)  # type: ignore[arg-type]
-        elif q.key == "include_workflow":
-            default_display = "yes" if current else "no"
-        else:
-            default_display = str(current)
-
         output_fn(f"\n{q.prompt}")
         output_fn(f"  {q.hint}")
-        raw = input_fn(f"  [{default_display}] > ").strip()
-        if not raw:
-            continue
-        if q.key == "targets":
-            answers["targets"] = _normalize_targets(raw, answers["targets"])  # type: ignore[arg-type]
-        elif q.key == "output_mode":
-            mode = raw.lower()
-            if mode not in VOICE_MODES:
-                raise ValueError(f"Unsupported output_mode '{raw}'. Choose from: {', '.join(VOICE_MODES)}")
-            answers["output_mode"] = mode
-        elif q.key == "include_workflow":
-            answers["include_workflow"] = _normalize_bool(raw, bool(answers["include_workflow"]))
-        else:
-            answers[q.key] = raw
+        raw = input_fn(f"  [{current}] > ").strip()
+        if raw:
+            answers[q.key] = f"{current} {raw}" if q.key == "boundaries" else raw
 
     return answers
 
@@ -331,19 +298,4 @@ def render_hawkins_md(answers: dict[str, object]) -> str:
         f"- **Canonical checks:** `{verification}`\n\n"
         "## Protected Boundaries\n\n"
         f"- **Do not touch without approval:** {boundaries}\n\n"
-        "## Setup Q&A\n\n"
-        f"1. **Which agent harness(es) do you use here?**  \n"
-        f"   {targets_line}\n"
-        f"2. **Preferred response voice mode?**  \n"
-        f"   `{output_mode}`\n"
-        f"3. **What does this project do and who is it for?**  \n"
-        f"   {summary}\n"
-        f"4. **What must never silently break?**  \n"
-        f"   {invariants}\n"
-        f"5. **What are the canonical test, lint, and build commands?**  \n"
-        f"   `{verification}`\n"
-        f"6. **Any protected files, environments, or commands to avoid?**  \n"
-        f"   {boundaries}\n"
-        f"7. **Include local `.hawkins/` workflow ledger and MCP server?**  \n"
-        f"   {'yes' if include_workflow else 'no'}\n"
     )

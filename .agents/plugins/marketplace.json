@@ -1,0 +1,20 @@
+{
+  "name": "hawkins",
+  "interface": {
+    "displayName": "HAWKINS"
+  },
+  "plugins": [
+    {
+      "name": "hawkins",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

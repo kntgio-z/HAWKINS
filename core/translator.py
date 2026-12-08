@@ -357,6 +357,13 @@ def translate_prompt(prompt: str, *, output_mode: str = "adaptive") -> Translati
         raise ValueError(f"Unsupported output_mode: {output_mode}")
 
     cleaned = prompt.strip()
+    selector = re.match(r"^[/$]hawkins\s*:\s*(\S*)", cleaned, re.I)
+    selected_role = None
+    if selector:
+        role_id = selector.group(1).lower()
+        selected_role = LEAD_SPEC if role_id == LEAD_SPEC.id else SPECIALISTS.get(role_id)
+        if selected_role is None and role_id != "hawkins":
+            raise ValueError(f"Unknown HAWKINS agent '{role_id}'. Choose from: hopper, {', '.join(SPECIALISTS)}")
     matched_theme = detect_theme_terms(cleaned)
     user_used_theme = len(matched_theme) > 0
 
@@ -384,14 +391,27 @@ def translate_prompt(prompt: str, *, output_mode: str = "adaptive") -> Translati
     if protocol_id in {"code_red", "the_gate"}:
         read_only = True
 
+    if selected_role:
+        read_only = read_only or selected_role.read_only_default
     category = _infer_category(cleaned, protocol_id, domain_scores, read_only)
-    crew_size, assignments = _build_assignments(
-        category, protocol_id, domain_scores, read_only, trivial, voice
-    )
+    if selected_role:
+        crew_size = "solo"
+        assignments = [RoleAssignment(
+            role_id=selected_role.id,
+            phase="explicit_request",
+            display_name=selected_role.character if voice == "themed" else selected_role.neutral_title,
+            internal_name=selected_role.character,
+            read_only=read_only,
+            reason="Explicit agent shorthand takes precedence over automatic crew selection.",
+        )]
+    else:
+        crew_size, assignments = _build_assignments(
+            category, protocol_id, domain_scores, read_only, trivial, voice
+        )
 
     proto = PROTOCOLS[protocol_id]
     posture = "read-only" if read_only else proto.default_posture
-    if protocol_id == "hawkins_lab":
+    if protocol_id == "hawkins_lab" and not read_only:
         posture = "isolated-experiment"
     elif protocol_id == "code_red":
         posture = "read-only-containment"
@@ -516,7 +536,10 @@ def main(argv: list[str] | None = None) -> int:
         print(sanitize(de_theme_text(text)))
         return 0
 
-    env = translate_prompt(text, output_mode=args.output_mode)
+    try:
+        env = translate_prompt(text, output_mode=args.output_mode)
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.format == "json":
         print(json.dumps(sanitize(env.to_dict()), indent=2))
     else:

@@ -1,0 +1,13 @@
+{
+  "name": "hawkins",
+  "owner": {
+    "name": "HAWKINS contributors"
+  },
+  "plugins": [
+    {
+      "name": "hawkins",
+      "source": "./",
+      "description": "Engineering workflow with a lead and seven specialist skills."
+    }
+  ]
+}

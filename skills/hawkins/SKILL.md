@@ -1,34 +1,49 @@
 ---
 name: hawkins
-description: "Run the HAWKINS engineering workflow on any task or subcommand. Automatically checks `.hawkins.md` project setup context (running one-time Q&A setup if missing) so future calls just invoke `/hawkins`."
+description: "Run the HAWKINS engineering workflow for /hawkins, $hawkins, /hawkins:<agent>, and $hawkins:<agent> requests. Loads optional project context and routes implementation, debugging, reviews, and documentation to the relevant engineering roles."
 argument-hint: "[init|setup|teach · build|debug|review|plan|incident|experiment|security|docs|ci · doctor|list agents|:<role>] [task]"
 ---
 
 # HAWKINS
 
-Use this skill whenever the user invokes `/hawkins`, `$hawkins`, or asks to run the HAWKINS engineering workflow.
+The plugin entry for this main workflow is `$hawkins:hawkins` / `/hawkins:hawkins`. Treat it as the base workflow, not as an agent ID.
 
-## 1. Setup Gate (`.hawkins.md`)
+Use this skill whenever the user invokes `/hawkins`, `$hawkins`, `/hawkins:<agent>`, `$hawkins:<agent>`, or asks to run the HAWKINS engineering workflow.
 
-Before routing work, check whether `.hawkins.md` exists at the project root:
+## 1. Load context; setup is optional
 
-- **If the command is `init`, `setup`, or `teach`**, or **if `.hawkins.md` does not exist**:
-  1. Read `reference/setup.md` (alongside this `SKILL.md`).
-  2. Scan the codebase read-only, run the short Setup Q&A with the user (offering detected defaults), and write `.hawkins.md` at the project root.
-  3. Install or verify missing harness files if needed (`setup_plugin.py` if available, or inform the user of the CLI command).
-  4. If the user supplied a task along with `/hawkins <task>` before setup existed, proceed directly to that task once `.hawkins.md` is saved. If they only asked to initialize, stop after confirming `.hawkins.md` and tell them that in future sessions they only need to call `/hawkins`.
+Read the project's existing instructions and `.hawkins.md` if present. Load its output voice, invariants, verification commands, and protected boundaries. If the installed skill includes `reference/AGENTS.md`, read it for the full role definitions and workflow; in a plugin checkout, read `../../AGENTS.md` instead when that file is present; project-specific instructions and the user's task still determine scope.
 
-- **If `.hawkins.md` already exists** (all future calls):
-  1. Read `.hawkins.md` immediately and load its `Output voice`, `Critical invariants`, `Verification commands`, and `Protected boundaries`.
-  2. Do **not** repeat the setup Q&A. Proceed straight to Section 2.
+A missing `.hawkins.md` is not a setup gate. Inspect the repository and proceed with the task using the installed voice policy (default `adaptive`). Ask only if missing information materially affects that task. Do not create project configuration or install profiles merely because this skill is installed globally.
+
+For an explicit `init`, `setup`, or `teach` request, read [reference/setup.md](reference/setup.md). Save or refresh project context, then continue any accompanying task. `list agents` and `doctor` do not require setup.
 
 ## 2. Subcommands and Routing
 
 Respect the `Output voice` configured in `.hawkins.md` (default `adaptive`: keep Hawkins character and protocol names strictly internal unless the user used them in the current prompt; `neutral`: never expose Hawkins names; `themed`: concise coordination labels permitted without roleplay).
 
-Dispatch the user's request after `/hawkins` (or the active task if invoked bare):
+### Agent shorthands
 
-- **`init` | `setup` | `teach`** — **Hopper (`hopper`)** + **Robin (`robin`)** run or refresh `.hawkins.md` via `reference/setup.md`.
+Parse an explicit role suffix before automatic task routing. Both `$hawkins:<agent> <task>` and `/hawkins:<agent> <task>` select the named role. Accept uppercase/lowercase names and the spaced forms `$hawkins :<agent>` and `/hawkins :<agent>` too. The plugin also supplies each role as its own `skills/<agent>/SKILL.md`, exposed under the `hawkins` namespace. These text shorthands remain available in standalone installations.
+
+| Agent ID | Responsibility |
+| --- | --- |
+| `hopper` | Lead and integration |
+| `dustin` | Backend and architecture |
+| `max` | Frontend and accessibility |
+| `nancy` | QA and debugging |
+| `robin` | Documentation |
+| `mike` | Product requirements |
+| `eleven` | Security and privacy |
+| `steve` | CI and release |
+
+For example, `$hawkins:nancy test webhook retries` and `/hawkins:nancy test webhook retries` both request QA. An explicit role takes precedence over inferred domain routing; keep the task's read-only restrictions and that role's permissions. `hopper` requests the lead. A specialist follows its role and shared rules without spawning further agents; if the host lacks that agent, perform the role in the current session and say so.
+
+A shorthand without trailing text applies to the active task. If there is no active task, ask what the selected role should do. For an unknown ID, ask for a valid role instead of silently choosing one. If a host's command picker does not recognize an attached suffix, select the base `hawkins` skill and pass `:<agent> <task>` as its arguments.
+
+Dispatch the remaining request after the invocation (or the active task if invoked bare):
+
+- **`init` | `setup` | `teach`** — **Hopper (`hopper`)** + **Robin (`robin`)** save or refresh optional `.hawkins.md` via `reference/setup.md`.
 - **`list agents`** — **Hopper (`hopper`)** returns the 8-character lineup (`hopper`, `dustin`, `max`, `nancy`, `robin`, `mike`, `eleven`, `steve`) without starting work, honoring the output voice policy.
 - **`doctor`** — **Steve (`steve`)** / **Hopper (`hopper`)** runs read-only setup diagnostics (`python -B setup_plugin.py . --doctor` if available, or verifies `.hawkins.md` and installed harness files).
 - **`:<role>` or `use <role>`** — Calls the named ST character directly (`hopper`, `dustin`, `max`, `nancy`, `robin`, `mike`, `eleven`, `steve`). Ask for clarification if the role ID is unknown.
@@ -46,8 +61,8 @@ Dispatch the user's request after `/hawkins` (or the active task if invoked bare
 
 ## 3. Execution Guardrails
 
-1. Honor all **Critical invariants** and **Protected boundaries** in `.hawkins.md`.
+1. Honor all **Critical invariants** and **Protected boundaries** in `.hawkins.md` when present.
 2. Choose the smallest effective crew; handle trivial single-file edits directly without over-orchestrating.
 3. Keep read-only postures strictly read-only (`review`, `plan`, `incident`, `security` audit).
-4. Run the **Verification commands** recorded in `.hawkins.md` (narrowest meaningful check first, then impacted integration/build checks) after your final edit. If `.hawkins/workflow.py` is installed, advance phases and record evidence with `check`.
+4. Run the **Verification commands** recorded in `.hawkins.md` or discovered in the repository (narrowest meaningful check first, then impacted integration/build checks) after your final edit. If `.hawkins/workflow.py` is installed, advance phases and record evidence with `check`.
 5. End with actual outcomes, changed/inspected paths, and any **Skipped / Not Checked / Known Risks**.

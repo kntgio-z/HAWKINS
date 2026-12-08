@@ -15,7 +15,7 @@ import shutil
 import sys
 import tempfile
 
-from core.adapters import SUPPORTED_TARGETS, render_targets
+from core.adapters import SUPPORTED_TARGETS, render_global_skills, render_targets
 from core.capabilities import probe
 from core.redaction import DiagnosticParser, sanitize
 from core.schema import ROOT, SPECIALISTS
@@ -156,7 +156,9 @@ def _install(
     confirm_apply: bool = False,
 ) -> int:
     parser = DiagnosticParser(description=__doc__)
-    parser.add_argument("project", type=Path, help="existing project root")
+    parser.add_argument("project", type=Path, nargs="?", help="existing project root (omit with --global)")
+    parser.add_argument("--global", dest="global_install", action="store_true",
+                        help="install user-level skills for codex or claude; requires --target")
     parser.add_argument(
         "--target",
         type=parse_target_list,
@@ -207,6 +209,14 @@ def _install(
     )
     parser.add_argument("--doctor", action="store_true", help="report read-only setup diagnostics")
     args = parser.parse_args(argv)
+    if args.global_install:
+        if args.project is not None or any((args.init, args.yes, args.answers, args.refresh,
+                                           args.roles_only, args.upgrade, args.doctor)):
+            parser.error("--global cannot be combined with a project or project setup options")
+        if not args.target or any(target not in {"codex", "claude"} for target in args.target):
+            parser.error("--global requires --target codex, claude, or codex,claude")
+    elif args.project is None:
+        parser.error("Specify a project directory, or use --global with --target")
     if args.doctor and (
         args.apply
         or args.upgrade
@@ -224,7 +234,7 @@ def _install(
     if args.upgrade and args.roles_only:
         parser.error("Choose either --upgrade or --roles-only")
 
-    project = args.project.resolve(strict=True)
+    project = (Path.home() if args.global_install else args.project).resolve(strict=True)
     if not project.is_dir():
         parser.error("Choose a directory")
     cli_targets = args.target if args.target is not None else parse_target_list(default_target)
@@ -262,7 +272,7 @@ def _install(
         hawkins_md = render_hawkins_md(answers)
 
     try:
-        files = render_targets(
+        files = render_global_skills(selected_targets, selected_mode) if args.global_install else render_targets(
             selected_targets,
             output_mode=selected_mode,
             include_guide=not args.roles_only,
@@ -273,6 +283,9 @@ def _install(
 
     if hawkins_md is not None:
         files[Path(".hawkins.md")] = hawkins_md
+
+    if args.global_install:
+        print("User-level skill destination:", sanitize(str(project)))
 
     known_variants: dict[Path, list[bytes]] | None = None
     pending: list[tuple[Path, str | bytes]] = []

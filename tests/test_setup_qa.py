@@ -1,4 +1,4 @@
-"""Tests for Impeccable-style Q&A setup (`.hawkins.md`) and `/hawkins` skill distribution."""
+"""Tests for HAWKINS Q&A setup (`.hawkins.md`) and `/hawkins` skill distribution."""
 from __future__ import annotations
 
 import json
@@ -55,36 +55,53 @@ class SetupQATests(unittest.TestCase):
             (project / "pyproject.toml").write_text("[project]\nname='api'\n", encoding="utf-8")
             (project / "tests").mkdir()
 
+            prompts = []
             responses = iter([
-                "claude,codex",
-                "neutral",
                 "Internal billing API for finance operators.",
-                "Never break webhook idempotency or tenant isolation.",
-                "pytest -q",
-                "Never touch prod terraform or stripe live keys.",
-                "yes",
+                "Never break webhook idempotency or tenant isolation; never touch live keys.",
             ])
             printed: list[str] = []
+            def answer(prompt):
+                prompts.append(prompt)
+                return next(responses)
             answers = run_interactive_qa(
-                project,
-                input_fn=lambda _prompt: next(responses),
-                output_fn=printed.append,
+                project, targets=["claude", "codex"], output_mode="neutral",
+                input_fn=answer, output_fn=printed.append,
             )
+            self.assertEqual(len(prompts), 2)
             self.assertEqual(answers["targets"], ["claude", "codex"])
             self.assertEqual(answers["output_mode"], "neutral")
-            self.assertTrue(answers["include_workflow"])
+            self.assertFalse(answers["include_workflow"])
+            self.assertIn("do not mutate production", answers["boundaries"])
+            self.assertIn("authorization checks", answers["invariants"])
+            self.assertIn("Suggested checks:", "\n".join(printed))
+            self.assertIn("--answers", "\n".join(printed))
 
             md = render_hawkins_md(answers)
             self.assertIn("# HAWKINS Project Setup", md)
-            self.assertIn("## Setup Q&A", md)
-            self.assertIn("Internal billing API for finance operators.", md)
-            self.assertIn("Never break webhook idempotency or tenant isolation.", md)
-            self.assertIn("`pytest -q`", md)
-            self.assertIn("Never touch prod terraform or stripe live keys.", md)
-            self.assertIn("claude, codex, universal, mcp", md)
+            self.assertNotIn("## Setup Q&A", md)
+            self.assertEqual(md.count("Internal billing API for finance operators."), 1)
+            self.assertIn("Never break webhook idempotency or tenant isolation", md)
+            self.assertIn("`python -m unittest discover -s tests -v`", md)
+            self.assertIn("claude, codex", md)
 
             md_universal = render_hawkins_md({"targets": ["universal"], "include_workflow": False})
             self.assertIn("Local workflow & MCP:** enabled", md_universal)
+
+    def test_empty_project_asks_only_three_questions_and_keeps_safeguards(self):
+        with TemporaryDirectory() as tmp:
+            prompts = []
+            responses = iter(["", "", "python -m unittest"])
+            def answer(prompt):
+                prompts.append(prompt)
+                return next(responses)
+            answers = run_interactive_qa(Path(tmp), input_fn=answer, output_fn=lambda _: None)
+            self.assertEqual(len(prompts), 3)
+            self.assertEqual(answers["targets"], ["universal"])
+            self.assertEqual(answers["output_mode"], "adaptive")
+            self.assertEqual(answers["verification"], "python -m unittest")
+            self.assertIn("authorization checks", answers["invariants"])
+            self.assertIn("explicit approval", answers["boundaries"])
 
     def test_cli_init_preview_apply_idempotent_and_conflict(self):
         with TemporaryDirectory() as tmp:
@@ -222,7 +239,7 @@ class SetupQATests(unittest.TestCase):
 
             invalid = subprocess.run(
                 [sys.executable, str(ROOT / "setup_plugin.py"), str(project), "--init", "--apply"],
-                input="universal\ninvalid_voice\n",
+                input="",
                 capture_output=True,
                 text=True,
             )
@@ -230,13 +247,9 @@ class SetupQATests(unittest.TestCase):
             self.assertFalse((project / ".hawkins.md").exists())
 
             stdin_answers = "\n".join([
-                "codex",
-                "adaptive",
                 "Order tracking service for merchants.",
-                "Preserve idempotent order webhooks.",
+                "Preserve idempotent order webhooks; never touch billing keys.",
                 "pytest -q",
-                "Never touch billing keys.",
-                "no",
             ]) + "\n"
             applied = subprocess.run(
                 [
@@ -245,6 +258,7 @@ class SetupQATests(unittest.TestCase):
                     str(project),
                     "--init",
                     "--roles-only",
+                    "--target", "codex",
                     "--apply",
                 ],
                 input=stdin_answers,
@@ -261,13 +275,9 @@ class SetupQATests(unittest.TestCase):
             self.assertIn("`pytest -q`", hawkins_md)
 
             updated_answers = "\n".join([
-                "codex",
-                "neutral",
                 "Order tracking service v2.",
-                "Preserve idempotent order webhooks and SLA.",
+                "Preserve idempotent order webhooks and SLA; never touch billing keys.",
                 "pytest -q",
-                "Never touch billing keys.",
-                "no",
             ]) + "\n"
             preview_refresh = subprocess.run(
                 [
@@ -276,7 +286,9 @@ class SetupQATests(unittest.TestCase):
                     str(project),
                     "--init",
                     "--roles-only",
+                    "--target", "codex",
                     "--refresh",
+                    "--output-mode", "neutral",
                 ],
                 input=updated_answers,
                 capture_output=True,
@@ -293,7 +305,9 @@ class SetupQATests(unittest.TestCase):
                     str(project),
                     "--init",
                     "--roles-only",
+                    "--target", "codex",
                     "--refresh",
+                    "--output-mode", "neutral",
                     "--apply",
                 ],
                 input=updated_answers,
@@ -313,7 +327,9 @@ class SetupQATests(unittest.TestCase):
                     str(project),
                     "--init",
                     "--roles-only",
+                    "--target", "codex",
                     "--refresh",
+                    "--output-mode", "neutral",
                     "--apply",
                 ],
                 input=updated_answers,
@@ -348,20 +364,19 @@ class SetupQATests(unittest.TestCase):
             "SETUP.md",
             ".hawkins.md",
             "hawkins --init",
-            "--refresh",
             "/hawkins",
             "pip install -e",
-            "### Sample chats",
         ):
             self.assertIn(token, readme)
         for role_id in ("hopper", "dustin", "max", "nancy", "robin", "mike", "eleven", "steve"):
             self.assertIn(f"`{role_id}`", readme)
             self.assertIn(f"`{role_id}`", skill_md)
+        self.assertIn("--refresh", setup_doc)
         self.assertIn("hawkins --init", setup_doc)
         self.assertIn(".hawkins.md", setup_doc)
         self.assertIn(".hawkins.md", skill_md)
         self.assertIn("reference/setup.md", skill_md)
-        self.assertIn("## Setup Q&A", setup_ref)
+        self.assertIn("Verification", setup_ref)
 
     def test_hawkins_cli_bin_init_dry_run_abort_confirm_and_subcommands(self):
         with TemporaryDirectory() as tmp:
@@ -388,13 +403,9 @@ class SetupQATests(unittest.TestCase):
             self.assertFalse((project / ".hawkins.md").exists())
 
             qa_and_abort = "\n".join([
-                "claude",
-                "adaptive",
                 "Frontend workspace.",
-                "Keep keyboard nav working.",
+                "Keep keyboard nav working; no prod deploys.",
                 "npm test",
-                "No prod deploys.",
-                "no",
                 "n",
             ]) + "\n"
             aborted = subprocess.run(
@@ -409,13 +420,9 @@ class SetupQATests(unittest.TestCase):
             self.assertFalse((project / ".hawkins.md").exists())
 
             qa_and_confirm = "\n".join([
-                "claude",
-                "adaptive",
                 "Frontend workspace.",
-                "Keep keyboard nav working.",
+                "Keep keyboard nav working; no prod deploys.",
                 "npm test",
-                "No prod deploys.",
-                "no",
                 "y",
             ]) + "\n"
             confirmed = subprocess.run(
@@ -435,13 +442,9 @@ class SetupQATests(unittest.TestCase):
                 [sys.executable, str(ROOT / "hawkins_cli.py"), "init"],
                 cwd=project,
                 input="\n".join([
-                    "claude",
-                    "adaptive",
                     "Frontend workspace.",
-                    "Keep keyboard nav working.",
+                    "Keep keyboard nav working; no prod deploys.",
                     "npm test",
-                    "No prod deploys.",
-                    "no",
                 ]) + "\n",
                 capture_output=True,
                 text=True,
@@ -476,6 +479,8 @@ class SetupQATests(unittest.TestCase):
                 ref_rel = Path(skill_root) / "hawkins/reference/setup.md"
                 self.assertIn(skill_rel, files)
                 self.assertIn(ref_rel, files)
+                for shorthand in ("$hawkins:<agent>", "/hawkins:<agent>"):
+                    self.assertIn(shorthand, files[skill_rel])
                 self.assertIn(skill_root, _LAYOUTS[target])
                 with TemporaryDirectory() as tmp:
                     root = Path(tmp)

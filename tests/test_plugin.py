@@ -155,6 +155,60 @@ class TranslatorMiddlemanTests(unittest.TestCase):
         self.assertEqual(strict_neutral.effective_output_voice, "neutral")
         self.assertEqual(strict_neutral.protocol_display_name, "Root-Cause Investigation")
 
+    def test_plugin_main_skill_uses_automatic_routing(self):
+        for sigil in ("$", "/"):
+            env = translate_prompt(f"{sigil}hawkins:hawkins update README setup documentation")
+            self.assertEqual([a.role_id for a in env.assignments], ["robin"])
+
+    def test_agent_shorthands_override_automatic_routing(self):
+        for sigil in ("$", "/"):
+            for role in ("hopper", "dustin", "max", "nancy", "robin", "mike", "eleven", "steve"):
+                for suffix in ("", " Build backend API migrations and responsive UI end-to-end"):
+                    with self.subTest(sigil=sigil, role=role, suffix=suffix):
+                        env = translate_prompt(f"{sigil}hawkins:{role}{suffix}")
+                        self.assertEqual([a.role_id for a in env.assignments], [role])
+                        self.assertEqual(env.crew_size, "solo")
+                        self.assertFalse(env.requires_handoffs)
+                        self.assertEqual(env.assignments[0].read_only, role in {"mike", "eleven"})
+
+    def test_agent_shorthands_preserve_posture_and_voice(self):
+        env = translate_prompt("$HAWKINS :NANCY review my PR", output_mode="neutral")
+        self.assertEqual([a.role_id for a in env.assignments], ["nancy"])
+        self.assertTrue(env.assignments[0].read_only)
+        self.assertEqual(env.execution_posture, "read-only")
+        self.assertEqual(env.assignments[0].display_name, "QA & Debugging Investigator")
+        incident = translate_prompt("/hawkins:dustin live customers see duplicate orders after deploy")
+        self.assertTrue(incident.assignments[0].read_only)
+        self.assertEqual(incident.execution_posture, "read-only-containment")
+        experiment = translate_prompt("$hawkins:mike experiment backend latency")
+        self.assertTrue(experiment.assignments[0].read_only)
+        self.assertEqual(experiment.execution_posture, "read-only")
+        for role in ("mike", "eleven"):
+            env = translate_prompt(f"/hawkins:{role} implement changes")
+            self.assertEqual(env.execution_posture, "read-only")
+            self.assertIn("Stay strictly read-only", env.synthesized_brief["safety_guardrails"][0])
+
+    def test_agent_shorthand_cli_routes_selected_role(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "core.translator", "$hawkins:robin fix stale search results", "--format", "json"],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual([a["role_id"] for a in payload["assignments"]], ["robin"])
+
+    def test_unknown_agent_shorthand_is_rejected(self):
+        for prompt in ("$hawkins:unknown fix bug", "/hawkins:", "/hawkins:nancy-extra test"):
+            with self.subTest(prompt=prompt), self.assertRaisesRegex(ValueError, "Unknown HAWKINS agent"):
+                translate_prompt(prompt)
+        result = subprocess.run(
+            [sys.executable, "-m", "core.translator", "/hawkins:unknown"],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Unknown HAWKINS agent", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
     def test_de_theme_helper(self):
         raw = "Ask Jim Hopper to pass a Walkie-Talkie handoff from Dustin to Max Mayfield and Nancy."
         clean = de_theme_text(raw)

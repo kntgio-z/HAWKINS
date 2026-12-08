@@ -45,13 +45,37 @@ class HostContractTests(unittest.TestCase):
             for key in ("entrypoint", "mcp_server"):
                 self.assertIn(Path(".hawkins") / installed["middleman"][key], files)
 
-    def test_checkout_and_all_targets_have_no_plugin_entrypoints(self):
+    def test_project_targets_do_not_install_plugin_entrypoints(self):
         rendered = adapters.render_targets(["all"])
         for name in ("plugin.json", ".agents/plugins/marketplace.json", ".codex-plugin/plugin.json",
                      ".claude-plugin/plugin.json", ".antigravity-plugin/plugin.json"):
             with self.subTest(name=name):
-                self.assertFalse((ROOT / name).exists())
                 self.assertNotIn(Path(name), rendered)
+
+    def test_plugin_catalogs_discover_all_role_skills(self):
+        expected = {"hawkins", "hopper", *SPECIALISTS}
+        for host in ("codex", "claude"):
+            manifest = json.loads((ROOT / f".{host}-plugin/plugin.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["name"], "hawkins")
+            skill_root = ROOT / manifest["skills"]
+            skills = list(skill_root.glob("*/SKILL.md"))
+            self.assertEqual({path.parent.name for path in skills}, expected)
+            for path in skills:
+                body = path.read_text(encoding="utf-8")
+                self.assertIn(f"name: {path.parent.name}\n", body)
+                self.assertIn("description:", body)
+                if path.parent.name != "hawkins":
+                    self.assertIn("../../AGENTS.md", body)
+                    self.assertEqual((path.parent / "../../AGENTS.md").resolve(), ROOT / "AGENTS.md")
+        catalog = json.loads((ROOT / ".agents/plugins/marketplace.json").read_text(encoding="utf-8"))
+        entry = catalog["plugins"][0]
+        self.assertEqual(catalog["name"], "hawkins")
+        self.assertEqual(entry["name"], "hawkins")
+        self.assertEqual(entry["source"], {"source": "local", "path": "./"})
+        self.assertTrue((ROOT / entry["source"]["path"] / ".codex-plugin/plugin.json").is_file())
+        claude = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+        self.assertEqual(claude["plugins"][0]["source"], "./")
+        self.assertEqual(claude["plugins"][0]["name"], "hawkins")
 
     def test_generated_read_only_controls(self):
         rendered = adapters.render_targets(["codex", "claude", "opencode"])

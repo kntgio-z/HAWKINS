@@ -39,6 +39,7 @@ def _print_help() -> int:
     print(
         "usage: hawkins [project] [--init] [--yes] [--refresh] [--apply | --dry-run] [options]\n"
         "       hawkins init [options]\n"
+        "       hawkins --global --target codex,claude [--apply]\n"
         "       hawkins doctor [--target TARGETS]\n"
         '       hawkins translate "<prompt>" [--format text|json|markdown]\n\n'
         "Examples:\n"
@@ -68,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
 
     dry_run = "--dry-run" in raw
     filtered = [item for item in raw if item != "--dry-run"]
-    if not _has_project_arg(filtered):
+    if not _has_project_arg(filtered) and "--global" not in filtered:
         filtered = [".", *filtered]
 
     is_init = "--init" in filtered

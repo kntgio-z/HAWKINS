@@ -1,0 +1,19 @@
+{
+  "name": "hawkins",
+  "version": "1.0.0",
+  "description": "Engineering workflow with a lead and seven specialist skills.",
+  "author": {
+    "name": "HAWKINS contributors"
+  },
+  "repository": "https://github.com/kntgio-z/HAWKINS",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "HAWKINS",
+    "shortDescription": "Eight engineering roles, individually selectable",
+    "developerName": "HAWKINS contributors",
+    "category": "Productivity",
+    "capabilities": [
+      "Instructions"
+    ]
+  }
+}

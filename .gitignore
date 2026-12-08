@@ -26,3 +26,5 @@ Thumbs.db
 .hawkins-workflow.sqlite3*
 production-readiness/*
 !production-readiness/host-controls.md
+
+mock/

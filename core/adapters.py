@@ -78,6 +78,18 @@ def _render_hawkins_skill(target: str, output_mode: str = "adaptive") -> dict[Pa
     }
 
 
+def render_global_skills(targets: list[str], output_mode: str = "adaptive") -> dict[Path, str]:
+    """Render self-contained skills relative to the user's home directory."""
+    files: dict[Path, str] = {}
+    for target in dict.fromkeys(targets):
+        if target not in {"codex", "claude"}:
+            raise ValueError("Global installation supports codex and claude only")
+        files.update(_render_hawkins_skill(target, output_mode))
+        skill_root = Path(SKILL_ROOTS[target]) / "hawkins"
+        files[skill_root / "reference/AGENTS.md"] = _guide_for_mode(output_mode)
+    return files
+
+
 def parse_codex_toml(toml_text: str) -> dict[str, str]:
     """Parse a Codex agent TOML file using tomllib (3.11+) or strict stdlib fallback (3.10)."""
     if tomllib is not None:

@@ -88,8 +88,15 @@ class HostContractTests(unittest.TestCase):
             outside = root / "outside"
             project.mkdir()
             outside.mkdir()
-            subprocess.run(["cmd", "/d", "/c", "mklink", "/J", str(project / ".codex"),
-                            str(outside)], capture_output=True, check=True)
+            mklink = subprocess.run(
+                ["cmd", "/d", "/c", "mklink", "/J", str(project / ".codex"), str(outside)],
+                capture_output=True,
+                text=True,
+            )
+            if mklink.returncode != 0:
+                if "Access is denied" in mklink.stderr:
+                    self.skipTest("Junctions unavailable")
+                mklink.check_returncode()
             result = subprocess.run([sys.executable, str(ROOT / "setup_plugin.py"), str(project),
                                      "--target", "codex", "--apply"], capture_output=True)
             self.assertNotEqual(result.returncode, 0)

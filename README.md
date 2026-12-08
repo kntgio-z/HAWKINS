@@ -12,24 +12,119 @@
 
 An eight-role engineering workflow for coding agents.
 
+## Using HAWKINS (3 steps)
+
+Before setup, a project does not have `/hawkins` yet. Install the `hawkins` CLI once, initialize your project with `hawkins --init`, and then call `/hawkins` in future sessions.
+
+### 1. Install the `hawkins` CLI once
+
+```sh
+git clone https://github.com/kntgio-z/HAWKINS.git
+pip install -e ./HAWKINS
+```
+
+*(Windows PowerShell: `py -3 -m pip install -e .\HAWKINS`.)*
+
+### 2. Initialize your project (`hawkins --init`)
+
+```sh
+cd ~/projects/my-app
+hawkins --init
+```
+
+`hawkins --init` scans your repo read-only, runs a short Q&A, shows the files it will create, and asks to apply them:
+
+- **`.hawkins.md`** — saves your answers (harnesses, voice mode, invariants, test commands, protected paths). **Commit this file** so teammates and future sessions share the context.
+- **Harness guide & profiles** — e.g. `AGENTS.md`, `CLAUDE.md`, `.codex/agents/*.toml`, `.claude/agents/*.md`.
+- **`hawkins` skill (`SKILL.md`)** — installs `/hawkins` (or `$hawkins`) into your AI tool.
+
+*(No CLI install? Run `python3 setup_plugin.py ~/projects/my-app --init --apply` from this repo, or tell your agent to follow [SETUP.md](SETUP.md).)*
+
+### 3. Future sessions — just call `/hawkins`
+
+Once `.hawkins.md` and the skill are installed, you never repeat setup. Inside your AI coding tool, call `/hawkins` (or `$hawkins`):
+
+- `/hawkins Fix the stale search results bug` — reads `.hawkins.md`, picks the right roles, fixes it, and runs your saved test command.
+- `/hawkins review` — runs a read-only release and security review against your invariants.
+- `/hawkins:nancy write a regression test for webhook retries` — sends the task directly to QA (`nancy`).
+- `/hawkins init` — refreshes `.hawkins.md` via Q&A if your stack, commands, or rules change.
+
+## Keywords & flags at a glance
+
+### Chat keywords (after `/hawkins`)
+
+Every chat keyword calls **Jim Hopper (`hopper`)** or the matching Stranger Things character(s) below. In `adaptive` voice mode *(default)*, those characters run internally and replies use plain engineering titles unless you mention a character name (e.g. `/hawkins:nancy` or `ask Dustin`).
+
+| Keyword | ST character(s) called | Protocol & what it does | Edits files? |
+| --- | --- | --- | --- |
+| `<plain English>` | **Jim Hopper (`hopper`)** → smallest matching crew | **Step 0 (Middleman)** auto-picks the right characters for your task | Depends on task |
+| `build` / `feature` | **Mike (`mike`)** → **Dustin (`dustin`)** + **Max (`max`)** → **Nancy (`nancy`)** *(all 7 via **Hopper** for cross-cutting)* | **The Party** / focused feature delivery | Yes |
+| `debug` / `fix` | **Nancy (`nancy`)** → **Dustin (`dustin`)** / **Max (`max`)** → **Nancy (`nancy`)** | **The Upside Down**: reproduce first, minimal fix, regression test | Yes |
+| `review` / `audit` | **Hopper (`hopper`)** + **Eleven (`eleven`)**, **Nancy (`nancy`)**, **Dustin (`dustin`)**, **Max (`max`)** | **The Gate**: PR quality, regression, and security check | No (read-only) |
+| `plan` / `spec` | **Mike (`mike`)** → **Hopper (`hopper`)** + **Nancy (`nancy`)** | Requirements, user journeys, boundaries, and acceptance criteria | No (read-only) |
+| `incident` | **Steve (`steve`)**, **Nancy (`nancy`)**, **Eleven (`eleven`)**, **Dustin (`dustin`)**, **Max (`max`)**, **Robin (`robin`)** | **Code Red**: live outage triage and reversible containment | No (read-only) |
+| `experiment` / `spike` | **Dustin (`dustin`)** / **Max (`max`)** + **Nancy (`nancy`)** | **Hawkins Lab**: isolated prototype or benchmark vs. baseline | Isolated only |
+| `security` | **Eleven (`eleven`)** → **Dustin (`dustin`)** / **Max (`max`)** → **Nancy (`nancy`)** | Access control, tenant isolation, and secret/log leak review | Audit: No; fix: Yes |
+| `docs` | **Robin (`robin`)** | README, onboarding, API docs, runbooks, and release notes | Docs only |
+| `ci` / `release` | **Steve (`steve`)** (+ **Dustin (`dustin`)** on app errors) | CI failure diagnosis, build drift, and release readiness | CI/release only |
+| `init` / `setup` / `teach` | **Hopper (`hopper`)** + **Robin (`robin`)** | Run or update `.hawkins.md` via Q&A | `.hawkins.md` |
+| `doctor` | **Steve (`steve`)** / **Hopper (`hopper`)** | Check installed files, Python, Git state, and companion metadata | No (read-only) |
+| `list agents` | **Hopper (`hopper`)** | List all 8 characters and roles without starting work | No |
+| `:<role>` / `use <role>` | Named character (`hopper`, `dustin`, `max`, `nancy`, `robin`, `mike`, `eleven`, `steve`) | Calls that character directly for the task | Role-dependent |
+
+### Sample chats
+
+**1. Plain-English bug (`adaptive` keeps ST names internal)**
+
+> **You:** `/hawkins debug typing "cat" then "cats" shows stale search results`  
+> **Called behind the scenes:** **Hopper** opens **The Upside Down** → **Nancy** reproduces the race → **Dustin** fixes response ordering → **Nancy** adds a regression test.  
+> **Agent reply:** Reports the root cause, changed files, and passing test using neutral engineering titles (`QA & Debugging`, `Backend`).
+
+**2. Calling an ST character directly (`:<role>` or by name)**
+
+> **You:** `/hawkins:eleven audit CSV export for revoked guests, and have Nancy write the negative test`  
+> **Called:** **Eleven** (Security, read-only check) → **Nancy** (QA negative test case).  
+> **Agent reply:** Uses concise character labels (`Eleven`, `Nancy`) without roleplay because you named them.
+
+**3. Pre-merge review (`review` → The Gate)**
+
+> **You:** `/hawkins review my PR against main`  
+> **Called:** **Hopper** opens **The Gate** (read-only) with **Eleven**, **Nancy**, **Dustin**, and **Max**.  
+> **Agent reply:** Lists ranked findings (security, regressions, UI/a11y) with file/line and smallest fix—no files modified.
+
+**4. Live production outage (`incident` → Code Red)**
+
+> **You:** `/hawkins incident customers see duplicate charges after today's deploy`  
+> **Called:** **Hopper** triggers **Code Red** (read-only containment) — **Steve** checks deploy health, **Nancy** checks event timelines, **Eleven** checks exposure, **Dustin** isolates idempotency, **Robin** logs the timeline.  
+> **Agent reply:** Gives known impact, reversible containment options, recovery signals, and rollback triggers without touching production.
+
+**5. Quick specialist tasks (`docs`, `plan`, `experiment`)**
+
+> **You:** `/hawkins docs update local setup for Windows` → calls **Robin** to rewrite and verify onboarding steps.  
+> **You:** `/hawkins plan adding CSV export to billing reports` → calls **Mike** (read-only) to define scope, permissions, and acceptance criteria.  
+> **You:** `/hawkins experiment virtualized table vs current on 5,000 rows` → calls **Dustin** + **Nancy** in **Hawkins Lab** to benchmark without touching production.
+
+### Voice mode keywords (`--output-mode`)
+
+- **`adaptive` *(default)*** — Uses plain engineering titles (`Backend`, `QA & Debugging`, `Security`) unless *you* use Hawkins names (`Dustin`, `The Upside Down`), in which case it mirrors them without roleplay.
+- **`neutral`** — Always uses plain engineering titles, even if you mention Hawkins names.
+- **`themed`** — Allows concise Hawkins labels (`Dustin`, `The Gate`) in replies, still with zero roleplay.
+
+### CLI flags (`hawkins` and `setup_plugin.py`)
+
+| Flag | Meaning |
+| --- | --- |
+| `--init` | Scan repo, run setup Q&A, and generate `.hawkins.md` + harness files |
+| `--yes` | Accept detected Q&A defaults without prompting (requires `--init`) |
+| `--refresh` | Update `.hawkins.md` and unmodified HAWKINS files, backing up old copies (requires `--init`) |
+| `--dry-run` | Preview `hawkins --init` without writing (`setup_plugin.py` previews by default unless `--apply` is passed) |
+| `--apply` | Write files when calling `setup_plugin.py` directly |
+| `--roles-only` | Keep your existing `AGENTS.md` / `CLAUDE.md` while installing specialist profiles, `/hawkins`, and `.hawkins.md` |
+| `--target <list>` | Select harnesses (`universal`, `codex`, `claude`, `cursor`, `gemini`, `copilot`, `opencode`, `windsurf`, `mcp`, `antigravity`, `all`) |
+| `--doctor` | Run read-only setup diagnostics (Git state, Python version, adapter validation, companion metadata) |
+| `--upgrade` | Back up and replace an untouched legacy HAWKINS / Storyboard Crew install |
+
 ## How it works
-
-1. **Silent translation (`Step 0`, `core/translator.py`, `mcp_server.py`)**  
-   Plain prompts such as _"old search results overwrite newer ones"_ or _"revoked guests can still export CSVs"_ are mapped internally to a workflow posture, minimal specialist crew, invariants, and verification checks.
-2. **Adaptive output mirroring**
-   - `adaptive` (default): keeps character and protocol names internal unless the user introduces them; user-facing output uses plain titles (`Backend`, `Frontend & Accessibility`, `QA & Debugging`, `Security`, `CI & Release`, `Product Spec`, `Docs`).
-   - `neutral`: instructs the agent to use neutral titles in its replies.
-   - `themed`: allows concise coordination labels without roleplay.
-3. **Single source of truth (`AGENTS.md`, `core/schema.py`)**  
-   `setup_plugin.py` and `core/adapters.py` compile the canonical role definitions and translator rules into native files for supported agent harnesses.
-
-The installer generates project instructions and specialist profiles for the targets below. The Python translator is a standalone CLI and MCP tool. An agent reading a generated guide can apply the routing instructions directly. Delegation and permission enforcement depend on the host.
-
-## Using HAWKINS
-
-In a project with the generated guide, describe the outcome in ordinary language. For example, ask the agent to investigate stale search results, list the engineering roles, or use the backend specialist to trace an API error.
-
-The CLI and MCP return routing data. Their diagnostic output can include internal role and protocol identifiers in every voice mode. The voice setting governs the agent's intended user-facing prose.
 
 ```mermaid
 flowchart TB
@@ -76,6 +171,8 @@ flowchart TB
 ```
 
 ### Routing examples
+
+Each internal protocol has a plain-English alias used by `adaptive`/`neutral` output and the MCP tools (`incident` = Code Red, `root_cause` = The Upside Down, `release_review` = The Gate, `experiment` = Hawkins Lab, `full_delivery` = The Party):
 
 | Example prompt | Protocol alias | Assigned roles in order |
 | --- | --- | --- |
@@ -125,25 +222,52 @@ flowchart LR
 
 | Target              | Main generated files                                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `universal`         | `AGENTS.md`, `.hawkins/workflow.json`                                                                           |
-| `codex`             | `AGENTS.md`, `.codex/agents/*.toml`                                                                           |
-| `claude`            | `CLAUDE.md`, `.claude/agents/*.md`, `.claude/skills/hawkins-middleman/SKILL.md` |
-| `cursor`            | `.cursor/rules/hawkins-middleman.mdc`, `.cursor/rules/hawkins-specialists.mdc`, `.cursor/agents/*.md`         |
-| `gemini`            | `GEMINI.md`, `.gemini/agents/*.md`                                                                            |
-| `copilot`           | `.github/copilot-instructions.md`, `.github/agents/*.agent.md`                                                |
-| `opencode`          | `AGENTS.md`, `.opencode/agents/*.md`                                                                          |
-| `windsurf`          | `.windsurf/rules/hawkins.md`                                                                                  |
+| `universal`         | `AGENTS.md`, `.hawkins/workflow.json`, `.agents/skills/hawkins/*`                                               |
+| `codex`             | `AGENTS.md`, `.codex/agents/*.toml`, `.agents/skills/hawkins/*`                                                 |
+| `claude`            | `CLAUDE.md`, `.claude/agents/*.md`, `.claude/skills/hawkins-middleman/SKILL.md`, `.claude/skills/hawkins/*`     |
+| `cursor`            | `.cursor/rules/hawkins-middleman.mdc`, `.cursor/rules/hawkins-specialists.mdc`, `.cursor/agents/*.md`, `.cursor/skills/hawkins/*` |
+| `gemini`            | `GEMINI.md`, `.gemini/agents/*.md`, `.gemini/skills/hawkins/*`                                                  |
+| `copilot`           | `.github/copilot-instructions.md`, `.github/agents/*.agent.md`, `.github/skills/hawkins/*`                      |
+| `opencode`          | `AGENTS.md`, `.opencode/agents/*.md`, `.opencode/skills/hawkins/*`                                              |
+| `windsurf`          | `.windsurf/rules/hawkins.md`, `.windsurf/skills/hawkins/*`                                                      |
 | `mcp`               | `.hawkins/mcp_server.py`, `.hawkins/mcp-config.example.json`                                                  |
-| `antigravity`       | `agents/*.md`, `rules/AGENTS.md`                                           |
+| `antigravity`       | `agents/*.md`, `rules/AGENTS.md`, `.agent/skills/hawkins/*`                                                     |
 
 The [context measurements](docs/context-size.md) list guide sizes and explain how each adapter makes the full specialist instructions available.
 
 ## Quick install
 
-Requires Python 3.10+ and uses the standard library. Choose one example and run it from the HAWKINS checkout against an existing project directory. Omit `--apply` for a preview.
+Requires Python 3.10+ and uses the standard library.
+
+### Recommended · `hawkins --init` CLI Q&A setup (`.hawkins.md` + `/hawkins`)
+
+1. **Install the `hawkins` bin once** from your cloned checkout:
+   ```sh
+   pip install -e ./HAWKINS
+   ```
+2. **Initialize any project:**
+   ```sh
+   cd ~/projects/my-app
+
+   # Interactive Q&A setup (scans repo, asks questions, confirms, writes .hawkins.md + skill)
+   hawkins --init
+
+   # Quick non-interactive setup accepting detected defaults
+   hawkins --init --yes
+
+   # Update an existing .hawkins.md later (backs up the previous copy)
+   hawkins --init --refresh
+
+   # Preview only without writing files
+   hawkins --init --dry-run
+   ```
+
+Or run `python3 setup_plugin.py ~/projects/my-app --init --apply` directly from the checkout without installing, or follow [SETUP.md](SETUP.md). If your repo already has a custom `AGENTS.md` / `CLAUDE.md`, combine `--init` with `--roles-only` to keep your guide while still installing `.hawkins.md`, specialist profiles, and the `hawkins` skill.
+
+### Direct target install (without Q&A)
 
 ```sh
-# Universal (AGENTS.md + manifest)
+# Universal (AGENTS.md + manifest + hawkins skill)
 python3 setup_plugin.py ~/projects/my-app --apply
 
 # Claude Code

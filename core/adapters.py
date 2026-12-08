@@ -1,16 +1,17 @@
 """Agent-agnostic target adapters for the HAWKINS workflow.
 
-Generates idiomatic configuration and subagent files from the single AGENTS.md
+Generates idiomatic configuration, skills, and subagent files from the single AGENTS.md
 source of truth for:
-  - universal  (AGENTS.md + .hawkins/workflow.json)
-  - codex      (AGENTS.md + .codex/agents/*.toml)
-  - claude     (CLAUDE.md + .claude/agents/*.md + .claude/skills/hawkins-middleman/SKILL.md)
-  - cursor     (.cursor/rules/hawkins-middleman.mdc + .cursor/rules/hawkins-specialists.mdc + .cursor/agents/*.md)
-  - gemini     (GEMINI.md + .gemini/agents/*.md)
-  - copilot    (.github/copilot-instructions.md + .github/agents/*.agent.md)
-  - opencode   (AGENTS.md + .opencode/agents/*.md)
-  - windsurf   (.windsurf/rules/hawkins.md)
-  - mcp        (.hawkins/workflow.json + .hawkins/mcp_server.py + .hawkins/core/* + .hawkins/mcp-config.example.json)
+  - universal   (AGENTS.md + .hawkins/workflow.json + .agents/skills/hawkins/*)
+  - codex       (AGENTS.md + .codex/agents/*.toml + .agents/skills/hawkins/*)
+  - claude      (CLAUDE.md + .claude/agents/*.md + .claude/skills/hawkins-middleman/SKILL.md + .claude/skills/hawkins/*)
+  - cursor      (.cursor/rules/hawkins-middleman.mdc + .cursor/rules/hawkins-specialists.mdc + .cursor/agents/*.md + .cursor/skills/hawkins/*)
+  - gemini      (GEMINI.md + .gemini/agents/*.md + .gemini/skills/hawkins/*)
+  - copilot     (.github/copilot-instructions.md + .github/agents/*.agent.md + .github/skills/hawkins/*)
+  - opencode    (AGENTS.md + .opencode/agents/*.md + .opencode/skills/hawkins/*)
+  - windsurf    (.windsurf/rules/hawkins.md + .windsurf/skills/hawkins/*)
+  - mcp         (.hawkins/workflow.json + .hawkins/mcp_server.py + .hawkins/core/* + .hawkins/mcp-config.example.json)
+  - antigravity (rules/AGENTS.md + agents/*.md + .agent/skills/hawkins/*)
 
 Python 3.10+, standard library only.
 """
@@ -47,6 +48,34 @@ SUPPORTED_TARGETS = (
     "mcp",
     "antigravity",
 )
+
+SKILL_ROOTS = {
+    "universal": ".agents/skills",
+    "codex": ".agents/skills",
+    "claude": ".claude/skills",
+    "cursor": ".cursor/skills",
+    "gemini": ".gemini/skills",
+    "copilot": ".github/skills",
+    "opencode": ".opencode/skills",
+    "windsurf": ".windsurf/skills",
+    "antigravity": ".agent/skills",
+}
+
+
+def _render_hawkins_skill(target: str, output_mode: str = "adaptive") -> dict[Path, str]:
+    skill_root = Path(SKILL_ROOTS[target]) / "hawkins"
+    skill_src = (ROOT / "skills/hawkins/SKILL.md").read_text(encoding="utf-8")
+    setup_src = (ROOT / "skills/hawkins/reference/setup.md").read_text(encoding="utf-8")
+    banner = _voice_banner(output_mode)
+    if "\n---\n\n" in skill_src:
+        head, body = skill_src.split("\n---\n\n", 1)
+        skill_text = f"{head}\n---\n\n{banner}{body}"
+    else:
+        skill_text = banner + skill_src
+    return {
+        skill_root / "SKILL.md": skill_text,
+        skill_root / "reference/setup.md": setup_src,
+    }
 
 
 def parse_codex_toml(toml_text: str) -> dict[str, str]:
@@ -114,11 +143,17 @@ def _role_description(role_id: str, output_mode: str) -> str:
 
 
 def render_codex(
-    *, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None
+    *,
+    output_mode: str = "adaptive",
+    include_guide: bool = True,
+    include_skills: bool | None = None,
+    agents_path: Path | None = None,
 ) -> dict[Path, str]:
     files: dict[Path, str] = {}
     if include_guide:
         files[Path("AGENTS.md")] = _guide_for_mode(output_mode, agents_path, ".codex/agents/{role}.toml")
+    if include_guide if include_skills is None else include_skills:
+        files.update(_render_hawkins_skill("codex", output_mode))
     for role_id in SPECIALISTS:
         desc = _role_description(role_id, output_mode)
         body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
@@ -137,7 +172,11 @@ def render_codex(
 
 
 def render_claude(
-    *, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None
+    *,
+    output_mode: str = "adaptive",
+    include_guide: bool = True,
+    include_skills: bool | None = None,
+    agents_path: Path | None = None,
 ) -> dict[Path, str]:
     files: dict[Path, str] = {}
     if include_guide:
@@ -168,12 +207,18 @@ def render_claude(
         f"{parsed['middleman']}\n"
     )
     files[Path(".claude/skills/hawkins-middleman/SKILL.md")] = skill_md
+    if include_guide if include_skills is None else include_skills:
+        files.update(_render_hawkins_skill("claude", output_mode))
 
     return files
 
 
 def render_cursor(
-    *, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None
+    *,
+    output_mode: str = "adaptive",
+    include_guide: bool = True,
+    include_skills: bool | None = None,
+    agents_path: Path | None = None,
 ) -> dict[Path, str]:
     files: dict[Path, str] = {}
     parsed = parse_agents_md(agents_path)
@@ -201,6 +246,8 @@ def render_cursor(
             f"{_guide_for_mode(output_mode, agents_path)}"
         )
         files[Path(".cursor/rules/hawkins-specialists.mdc")] = specialists_mdc
+    if include_guide if include_skills is None else include_skills:
+        files.update(_render_hawkins_skill("cursor", output_mode))
 
     for role_id in SPECIALISTS:
         desc = _role_description(role_id, output_mode)
@@ -212,11 +259,17 @@ def render_cursor(
 
 
 def render_gemini(
-    *, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None
+    *,
+    output_mode: str = "adaptive",
+    include_guide: bool = True,
+    include_skills: bool | None = None,
+    agents_path: Path | None = None,
 ) -> dict[Path, str]:
     files: dict[Path, str] = {}
     if include_guide:
         files[Path("GEMINI.md")] = _guide_for_mode(output_mode, agents_path, ".gemini/agents/{role}.md")
+    if include_guide if include_skills is None else include_skills:
+        files.update(_render_hawkins_skill("gemini", output_mode))
     for role_id in SPECIALISTS:
         desc = _role_description(role_id, output_mode)
         body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
@@ -227,11 +280,17 @@ def render_gemini(
 
 
 def render_copilot(
-    *, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None
+    *,
+    output_mode: str = "adaptive",
+    include_guide: bool = True,
+    include_skills: bool | None = None,
+    agents_path: Path | None = None,
 ) -> dict[Path, str]:
     files: dict[Path, str] = {}
     if include_guide:
         files[Path(".github/copilot-instructions.md")] = _guide_for_mode(output_mode, agents_path, ".github/agents/{role}.agent.md")
+    if include_guide if include_skills is None else include_skills:
+        files.update(_render_hawkins_skill("copilot", output_mode))
     for role_id in SPECIALISTS:
         desc = _role_description(role_id, output_mode)
         body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
@@ -242,11 +301,17 @@ def render_copilot(
 
 
 def render_opencode(
-    *, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None
+    *,
+    output_mode: str = "adaptive",
+    include_guide: bool = True,
+    include_skills: bool | None = None,
+    agents_path: Path | None = None,
 ) -> dict[Path, str]:
     files: dict[Path, str] = {}
     if include_guide:
         files[Path("AGENTS.md")] = _guide_for_mode(output_mode, agents_path, ".opencode/agents/{role}.md")
+    if include_guide if include_skills is None else include_skills:
+        files.update(_render_hawkins_skill("opencode", output_mode))
     for role_id, spec in SPECIALISTS.items():
         desc = _role_description(role_id, output_mode)
         body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
@@ -260,7 +325,11 @@ def render_opencode(
 
 
 def render_windsurf(
-    *, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None
+    *,
+    output_mode: str = "adaptive",
+    include_guide: bool = True,
+    include_skills: bool | None = None,
+    agents_path: Path | None = None,
 ) -> dict[Path, str]:
     files: dict[Path, str] = {}
     if include_guide:
@@ -268,6 +337,8 @@ def render_windsurf(
             "---\ntrigger: always_on\n---\n\n"
             f"{_guide_for_mode(output_mode, agents_path)}"
         )
+    if include_guide if include_skills is None else include_skills:
+        files.update(_render_hawkins_skill("windsurf", output_mode))
     return files
 
 
@@ -325,11 +396,17 @@ def build_workflow_manifest(output_mode: str = "adaptive") -> str:
 
 
 def render_universal(
-    *, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None
+    *,
+    output_mode: str = "adaptive",
+    include_guide: bool = True,
+    include_skills: bool | None = None,
+    agents_path: Path | None = None,
 ) -> dict[Path, str | bytes]:
     files: dict[Path, str | bytes] = {}
     if include_guide:
         files[Path("AGENTS.md")] = _guide_for_mode(output_mode, agents_path)
+    if include_guide if include_skills is None else include_skills:
+        files.update(_render_hawkins_skill("universal", output_mode))
     files[Path(".hawkins/workflow.json")] = build_workflow_manifest(output_mode)
     files[Path(".hawkins/AGENTS.md")] = _guide_for_mode(output_mode, agents_path)
     for rel in ("core/__init__.py", "core/schema.py", "core/translator.py", "core/evidence.py",
@@ -338,12 +415,20 @@ def render_universal(
     return files
 
 
-def render_antigravity(*, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None) -> dict[Path, str | bytes]:
+def render_antigravity(
+    *,
+    output_mode: str = "adaptive",
+    include_guide: bool = True,
+    include_skills: bool | None = None,
+    agents_path: Path | None = None,
+) -> dict[Path, str | bytes]:
     """Render Antigravity project rules and agent profiles."""
     files: dict[Path, str | bytes] = {}
     parsed = parse_agents_md(agents_path)
     if include_guide:
         files[Path("rules/AGENTS.md")] = _guide_for_mode(output_mode, agents_path, "agents/{role}.md")
+    if include_guide if include_skills is None else include_skills:
+        files.update(_render_hawkins_skill("antigravity", output_mode))
     files[Path("agents/hopper.md")] = f"---\nname: hopper\ndescription: Lead & Integrator: scopes and coordinates engineering work.\n---\n\n{parsed['lead']}\n"
     for role_id in SPECIALISTS:
         spec = SPECIALISTS[role_id]
@@ -354,9 +439,18 @@ def render_antigravity(*, output_mode: str = "adaptive", include_guide: bool = T
 
 
 def render_mcp(
-    *, output_mode: str = "adaptive", include_guide: bool = True, agents_path: Path | None = None
+    *,
+    output_mode: str = "adaptive",
+    include_guide: bool = True,
+    include_skills: bool | None = None,
+    agents_path: Path | None = None,
 ) -> dict[Path, str | bytes]:
-    files = render_universal(output_mode=output_mode, include_guide=False, agents_path=agents_path)
+    files = render_universal(
+        output_mode=output_mode,
+        include_guide=False,
+        include_skills=False,
+        agents_path=agents_path,
+    )
     mcp_cfg = {
         "mcpServers": {
             "hawkins-middleman": {
@@ -388,6 +482,7 @@ def render_targets(
     *,
     output_mode: str = "adaptive",
     include_guide: bool = True,
+    include_skills: bool | None = None,
     agents_path: Path | None = None,
 ) -> dict[Path, str | bytes]:
     """Render one or more targets into a merged relative-path -> content map."""
@@ -406,6 +501,7 @@ def render_targets(
         rendered = RENDERERS[target](
             output_mode=output_mode,
             include_guide=include_guide,
+            include_skills=include_skills,
             agents_path=agents_path,
         )
         merged.update(rendered)

@@ -19,6 +19,7 @@ from core.adapters import SUPPORTED_TARGETS, render_targets
 from core.capabilities import probe
 from core.redaction import DiagnosticParser, sanitize
 from core.schema import ROOT, SPECIALISTS
+from core.setup_qa import effective_targets, render_hawkins_md, run_interactive_qa
 
 LEGACY = {
     "AGENTS.md": "2f115b784f8bffc63b03854a320e548f123448722f902c8f03b80534b83e7d7e",
@@ -135,21 +136,31 @@ def doctor(project, targets):
     return int(failed)
 
 
-def main(argv: list[str] | None = None, *, default_target: str = "universal") -> int:
+def main(
+    argv: list[str] | None = None,
+    *,
+    default_target: str = "universal",
+    confirm_apply: bool = False,
+) -> int:
     try:
-        return _install(argv, default_target)
+        return _install(argv, default_target, confirm_apply=confirm_apply)
     except OSError as exc:
         print(sanitize(str(exc)), file=sys.stderr)
         return 1
 
 
-def _install(argv: list[str] | None, default_target: str) -> int:
+def _install(
+    argv: list[str] | None,
+    default_target: str,
+    *,
+    confirm_apply: bool = False,
+) -> int:
     parser = DiagnosticParser(description=__doc__)
     parser.add_argument("project", type=Path, help="existing project root")
     parser.add_argument(
         "--target",
         type=parse_target_list,
-        default=parse_target_list(default_target),
+        default=None,
         help=(
             "comma-separated target harnesses: "
             f"{', '.join(SUPPORTED_TARGETS)}, all (default: {default_target})"
@@ -160,6 +171,26 @@ def _install(argv: list[str] | None, default_target: str) -> int:
         choices=("adaptive", "neutral", "themed"),
         default="adaptive",
         help="output voice policy for prompts without Hawkins references (default: adaptive)",
+    )
+    parser.add_argument(
+        "--init",
+        action="store_true",
+        help="run interactive setup Q&A, generate .hawkins.md, and prepare harness files",
+    )
+    parser.add_argument(
+        "--yes",
+        action="store_true",
+        help="accept detected defaults during --init without prompting",
+    )
+    parser.add_argument(
+        "--answers",
+        type=Path,
+        help="JSON file of prefilled setup Q&A answers for --init",
+    )
+    parser.add_argument(
+        "--refresh",
+        action="store_true",
+        help="replace an existing .hawkins.md file during --init (backs up the previous copy)",
     )
     parser.add_argument(
         "--apply", action="store_true", help="create missing files after checking conflicts"
@@ -176,8 +207,19 @@ def _install(argv: list[str] | None, default_target: str) -> int:
     )
     parser.add_argument("--doctor", action="store_true", help="report read-only setup diagnostics")
     args = parser.parse_args(argv)
-    if args.doctor and (args.apply or args.upgrade or args.roles_only):
+    if args.doctor and (
+        args.apply
+        or args.upgrade
+        or args.roles_only
+        or args.init
+        or args.yes
+        or args.answers
+        or args.refresh
+    ):
         parser.error("--doctor cannot be combined with install options")
+
+    if (args.yes or args.answers or args.refresh) and not args.init:
+        parser.error("--yes, --answers, and --refresh require --init")
 
     if args.upgrade and args.roles_only:
         parser.error("Choose either --upgrade or --roles-only")
@@ -185,19 +227,56 @@ def _install(argv: list[str] | None, default_target: str) -> int:
     project = args.project.resolve(strict=True)
     if not project.is_dir():
         parser.error("Choose a directory")
+    cli_targets = args.target if args.target is not None else parse_target_list(default_target)
     if args.doctor:
-        return doctor(project, args.target)
+        return doctor(project, cli_targets)
+
+    selected_targets = cli_targets
+    selected_mode = args.output_mode
+    hawkins_md: str | None = None
+    if args.init:
+        preset = None
+        if args.answers is not None:
+            try:
+                raw_answers = json.loads(args.answers.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                parser.error(f"Cannot read --answers JSON: {exc}")
+            if not isinstance(raw_answers, dict):
+                parser.error("--answers JSON must contain an object")
+            preset = raw_answers
+        qa_targets = args.target if args.target is not None else (
+            cli_targets if default_target != "universal" else None
+        )
+        try:
+            answers = run_interactive_qa(
+                project,
+                targets=qa_targets,
+                output_mode=args.output_mode,
+                accept_defaults=args.yes,
+                preset=preset,
+            )
+        except (ValueError, EOFError) as exc:
+            parser.error(f"Setup Q&A aborted: {exc}")
+        selected_targets = effective_targets(answers)
+        selected_mode = str(answers["output_mode"])
+        hawkins_md = render_hawkins_md(answers)
 
     try:
         files = render_targets(
-            args.target,
-            output_mode=args.output_mode,
+            selected_targets,
+            output_mode=selected_mode,
             include_guide=not args.roles_only,
+            include_skills=True,
         )
     except (ValueError, OSError) as exc:
         parser.error(f"Cannot render project files: {exc}")
 
+    if hawkins_md is not None:
+        files[Path(".hawkins.md")] = hawkins_md
+
+    known_variants: dict[Path, list[bytes]] | None = None
     pending: list[tuple[Path, str | bytes]] = []
+    replace_rel_paths: list[Path] = []
     conflicts: list[Path] = []
     guide = project / "AGENTS.md"
     previous = LEGACY
@@ -218,6 +297,7 @@ def _install(argv: list[str] | None, default_target: str) -> int:
                     f"Legacy file missing, redirected or modified: {rel}. Merge manually. No writes."
                 )
             print("Back up", rel)
+            replace_rel_paths.append(rel)
 
     for rel, content in files.items():
         if args.upgrade and rel in legacy:
@@ -233,7 +313,30 @@ def _install(argv: list[str] | None, default_target: str) -> int:
             if actual is not None and isinstance(content, str):
                 actual = actual.replace(b"\r\n", b"\n")
             if actual != expected:
-                conflicts.append(rel)
+                is_known_variant = False
+                if args.refresh and path.is_file():
+                    if rel == Path(".hawkins.md"):
+                        is_known_variant = True
+                    else:
+                        if known_variants is None:
+                            known_variants = {}
+                            for mode in ("adaptive", "neutral", "themed"):
+                                variant_files = render_targets(
+                                    selected_targets,
+                                    output_mode=mode,
+                                    include_guide=not args.roles_only,
+                                    include_skills=True,
+                                )
+                                for v_rel, v_content in variant_files.items():
+                                    raw = v_content if isinstance(v_content, bytes) else v_content.encode("utf-8")
+                                    known_variants.setdefault(v_rel, []).append(raw)
+                        is_known_variant = actual in known_variants.get(rel, ())
+                if is_known_variant:
+                    replace_rel_paths.append(rel)
+                    pending.append((path, content))
+                    print("Replace", rel)
+                else:
+                    conflicts.append(rel)
             else:
                 print("Unchanged", rel)
         elif any(p.exists() and not p.is_dir() for p in rel_parents(project, rel)):
@@ -245,19 +348,33 @@ def _install(argv: list[str] | None, default_target: str) -> int:
     if conflicts:
         for rel in conflicts:
             print("Conflict", rel)
-        parser.error("No files written. Review conflicts and merge manually. See README.md.")
+        hint = " Pass --refresh with --init to replace .hawkins.md." if (
+            args.init and not args.refresh and Path(".hawkins.md") in conflicts
+        ) else ""
+        parser.error(f"No files written. Review conflicts and merge manually. See README.md.{hint}")
 
     if not args.apply:
-        print("Preview only. Add --apply to install.")
-        return 0
+        if not confirm_apply:
+            print("Preview only. Add --apply to install.")
+            return 0
+        if not pending:
+            print("Already up to date. Call /hawkins (or $hawkins) in future sessions.")
+            return 0
+        try:
+            reply = input("\nApply these changes now? [Y/n] > ").strip().lower()
+        except EOFError:
+            reply = "n"
+        if reply not in {"", "y", "yes"}:
+            print("Aborted. No files written.")
+            return 0
 
     moved: list[tuple[Path, Path]] = []
     created: list[Path] = []
     try:
-        if args.upgrade:
+        if replace_rel_paths:
             backup = Path(tempfile.mkdtemp(prefix="hawkins-backup-", dir=project.parent))
             print("Backup", sanitize(str(backup)), flush=True)
-            for rel in legacy:
+            for rel in replace_rel_paths:
                 target_backup = backup / rel
                 target_backup.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(project / rel), str(target_backup))
@@ -276,6 +393,8 @@ def _install(argv: list[str] | None, default_target: str) -> int:
         raise
 
     print("Created", len(pending), "files.")
+    if args.init:
+        print("Setup complete. In future sessions, call /hawkins (or $hawkins) in this project.")
     return 0
 
 

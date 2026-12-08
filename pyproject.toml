@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hawkins"
+version = "1.0.0"
+description = "Agent-agnostic 8-role engineering workflow with zero-jargon prompt translation and Q&A project setup."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+hawkins = "hawkins_cli:main"
+
+[tool.setuptools]
+py-modules = ["hawkins_cli", "setup_plugin", "setup_hawkins", "mcp_server", "workflow"]
+
+[tool.setuptools.packages.find]
+include = ["core*"]

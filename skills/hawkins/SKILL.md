@@ -16,7 +16,7 @@ Read the project's existing instructions and `.hawkins.md` if present. Load its 
 
 A missing `.hawkins.md` is not a setup gate. Inspect the repository and proceed with the task using the installed voice policy (default `adaptive`). Ask only if missing information materially affects that task. Do not create project configuration or install profiles merely because this skill is installed globally.
 
-For an explicit `$hawkins init`, `/hawkins init`, `setup`, or `teach` request, read [reference/setup.md](reference/setup.md) and carry out setup in the current project from chat. Inspect the repository, ask only about material gaps, and save or refresh `.hawkins.md`, then continue any accompanying task. Do not require a terminal command for this context setup. `list agents` and `doctor` do not require setup.
+For an explicit `$hawkins init`, `/hawkins init`, `setup`, or `teach` request, read [reference/setup.md](reference/setup.md), ask whether setup belongs in the current app/project or outside it as a user-level install, and delegate the selected scope to the existing CLI/setup engine. Do not manually emulate CLI writes in the prompt. `list agents` and `doctor` do not require setup.
 
 ## 2. Subcommands and Routing
 

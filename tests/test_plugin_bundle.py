@@ -1,16 +1,20 @@
-"""The installed plugin contains only its declared instructions and metadata."""
+"""The installed plugin contains only its declared instructions and runtime."""
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from scripts.build_plugin import build, ROOT, SOURCES, MANIFESTS, ROLES
+from scripts.build_plugin import (
+    build, ROOT, SOURCES, RUNTIME_ROOT, RUNTIME_SOURCES, MANIFESTS, ROLES,
+)
+
+PLUGIN_FILES = set(SOURCES + MANIFESTS) | {RUNTIME_ROOT / rel for rel in RUNTIME_SOURCES}
 
 
 class PluginBundleTests(unittest.TestCase):
     def fixture(self, folder):
         root = Path(folder)
-        for rel in SOURCES:
+        for rel in set(SOURCES) | set(RUNTIME_SOURCES):
             dest = root / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes((ROOT / rel).read_bytes())
@@ -24,8 +28,8 @@ class PluginBundleTests(unittest.TestCase):
         build(check=True)
         bundle = ROOT / "plugins/hawkins"
         files = {p.relative_to(bundle) for p in bundle.rglob("*") if p.is_file()}
-        self.assertEqual(files, set(SOURCES + MANIFESTS))
-        self.assertEqual(len(files), 14)
+        self.assertEqual(files, PLUGIN_FILES)
+        self.assertEqual(len(files), len(PLUGIN_FILES))
         interface = json.loads((bundle / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))["interface"]
         for field in ("logo", "logoDark", "composerIcon"):
             asset = (bundle / interface[field]).resolve()
@@ -50,7 +54,7 @@ class PluginBundleTests(unittest.TestCase):
             build(root)
             build(root, check=True)
             bundle = root / "plugins/hawkins"
-            self.assertEqual({p.relative_to(bundle) for p in bundle.rglob("*") if p.is_file()}, set(SOURCES + MANIFESTS))
+            self.assertEqual({p.relative_to(bundle) for p in bundle.rglob("*") if p.is_file()}, PLUGIN_FILES)
             (root / "skills/nancy/SKILL.md").write_text("changed", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "stale"):
                 build(root, check=True)

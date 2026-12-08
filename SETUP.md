@@ -23,7 +23,7 @@ Then use `/hawkins` or `/hawkins:<agent>`. No project setup questionnaire is req
 
 ### Optional setup in agent chat
 
-After installation, open your project and send `$hawkins init` (Codex) or `/hawkins init` (other agents) directly in the agent/harness chat. The agent follows [the setup playbook](skills/hawkins/reference/setup.md): it reads existing project information, asks only about material gaps, and saves or refreshes `.hawkins.md`. Future calls load that context. No terminal command or Python runtime is needed for this context setup.
+After installation, open your project and send `$hawkins init` (Codex) or `/hawkins init` (other agents) directly in the agent/harness chat. The agent first asks whether setup belongs in the current app/project or outside it as a user-level install, then delegates to the same CLI/setup engine described below. This keeps chat and CLI behavior identical, including generated files, conflicts, refreshes, and backups.
 
 If you also want shared project guides or specialist profiles, request them explicitly or use the [project installer](#project-installation) below.
 
@@ -31,7 +31,7 @@ Both catalogs select `plugins/hawkins/`, rather than the repository root. Its ma
 
 ### Maintaining the plugin bundle
 
-The checked-in `plugins/hawkins/` package contains only the two host manifests, `AGENTS.md`, nine skill entrypoints, and the setup reference. It excludes the Python CLI/runtime, tests, benchmarks, development assets, Git data, and local workflow state. A host may separately cache a marketplace checkout; that is distinct from the plugin package selected by the catalog.
+The checked-in `plugins/hawkins/` package contains the two host manifests, `AGENTS.md`, nine skill entrypoints, the setup reference, and a self-contained runtime under `skills/hawkins/runtime/`. It excludes tests, benchmarks, development assets, Git data, and local workflow state. The runtime lets agent chat perform CLI-equivalent setup even when no `hawkins` executable is installed.
 
 After changing canonical instructions in root `AGENTS.md` or `skills/`, regenerate and check the bundle before distributing it:
 
@@ -95,7 +95,7 @@ Press Enter to accept defaults. Harness options include every supported target l
 
 The CLI scans manifests and context filenames; an agent can read the actual documentation to avoid asking questions it already answers. Detected test commands are suggestions, so review them before relying on them.
 
-Commit `.hawkins.md` and generated guides/profiles if the team should share them. Keep `.hawkins-workflow.sqlite3` local. Installing the skill globally does not require project files; explicitly invoking `/hawkins init` can save optional context later.
+Commit `.hawkins.md` and generated guides/profiles if the team should share them. Keep `.hawkins-workflow.sqlite3` local. Installing the skill globally does not require project files; explicitly invoking `/hawkins init` asks for the desired scope and runs the same setup engine.
 
 ## Useful commands
 
@@ -158,7 +158,7 @@ python setup_plugin.py path/to/my-app --init --target codex --apply
 python setup_plugin.py --global --target codex --apply
 ```
 
-`setup_plugin.py` previews by default; `--apply` writes. Unlike the CLI's interactive `--init`, it does not ask to apply after previewing. To let an agent handle context setup, ask it to follow [the setup playbook](skills/hawkins/reference/setup.md) and provide the HAWKINS checkout path.
+`setup_plugin.py` previews by default; `--apply` writes. Unlike the CLI's interactive `--init`, it does not ask to apply after previewing. The plugin includes the same runtime at `skills/hawkins/runtime/`; the setup playbook invokes it when no `hawkins` executable is available.
 
 ## Conflicts, updates, and diagnostics
 

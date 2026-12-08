@@ -370,6 +370,18 @@ class SetupQATests(unittest.TestCase):
             self.assertEqual(len(list((project / ".codex/agents").glob("*.toml"))), 7)
             self.assertIn("Harnesses:** codex", (project / ".hawkins.md").read_text(encoding="utf-8"))
 
+    def test_plugin_runtime_can_init_without_external_cli(self):
+        with TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            runtime = ROOT / "plugins/hawkins/skills/hawkins/runtime/hawkins_cli.py"
+            result = subprocess.run(
+                [sys.executable, "-B", str(runtime), "init", "--yes"],
+                cwd=project, capture_output=True, text=True, check=True,
+            )
+            self.assertIn("Setup complete", result.stdout)
+            self.assertTrue((project / ".hawkins.md").is_file())
+            self.assertTrue((project / ".agents/skills/hawkins/SKILL.md").is_file())
+
     def test_docs_and_skill_setup_files_align(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         setup_doc = (ROOT / "SETUP.md").read_text(encoding="utf-8")
@@ -392,6 +404,10 @@ class SetupQATests(unittest.TestCase):
         self.assertIn(".hawkins.md", skill_md)
         self.assertIn("reference/setup.md", skill_md)
         self.assertIn("Verification", setup_ref)
+        self.assertIn("in this app/project", setup_ref)
+        self.assertIn("outside the app", setup_ref)
+        self.assertIn("CLI/setup engine", setup_ref)
+        self.assertIn("hawkins --global --target", setup_ref)
 
     def test_hawkins_cli_bin_init_dry_run_abort_confirm_and_subcommands(self):
         with TemporaryDirectory() as tmp:

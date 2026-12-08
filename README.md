@@ -26,11 +26,11 @@ codex plugin add hawkins@hawkins
 
 Reload Codex, then use `$hawkins <task>` for the workflow, or `$hawkins:nancy`, `$hawkins:dustin`, etc. Claude Code uses `/hawkins <task>` and `/hawkins:<agent>`. Each role is an actual `skills/<role>/SKILL.md` in the plugin. The harness controls picker labels and may display a namespaced workflow entry; select that entry if it does not recognize the short form. See [plugin setup](SETUP.md#plugin-installation-separate-picker-entries).
 
-For optional setup directly in your agent/harness chat, send `$hawkins init` (Codex) or `/hawkins init` (other agents). The agent reads the project, asks only about missing context, and saves or refreshes `.hawkins.md`. No terminal command is needed for this context setup; installing project guides or specialist profiles is a separate option.
+For setup directly in your agent/harness chat, send `$hawkins init` (Codex) or `/hawkins init` (other agents). The agent asks whether setup belongs in the app or outside it, then uses the CLI or bundled runtime for equivalent setup.
 
-Both marketplace catalogs install only `plugins/hawkins/`: the skill instructions, their references, and plugin manifests. Application code, tests, benchmarks, and local files are excluded from this package.
+Both marketplace catalogs install only `plugins/hawkins/`: the skill instructions, their references, plugin manifests, and the self-contained setup runtime. Application code, tests, benchmarks, and local files are excluded from this package.
 
-The host manages the installed location/cache. Do not copy files into its cache manually. Plugin use does not require project initialization or Python; Python 3.10+ is needed only for the optional installer and workflow CLI.
+The host manages the installed location/cache. Do not copy files into its cache manually. Plugin use does not require project initialization; the bundled setup runtime needs Python 3.10+ only when `$hawkins init` performs CLI-equivalent setup.
 
 ### Standalone CLI and project instructions
 

@@ -40,6 +40,25 @@ PREVIOUS = {
 
 ROLES = {k: v.description for k, v in SPECIALISTS.items()}
 
+# SHA-256 of LF-normalized global files from b386cbf and the 41e0cfa0 adaptive install.
+GLOBAL_PREVIOUS = {
+    "SKILL.md": {
+        "9fd17c5f1f281c5dd36a9587faec875219392204957232445ce17eea5e19f468",
+        "d3475821232b892a432109ba01ccf276c5267ffd50ca655a8ddd08a0a0a46f96",
+        "1575dc89c15a18bd5ebd514cb1c630a134a02787acf5df5f0c482f6217642fa2",
+        "689886726efd4d263adaf4754b09867c0ce43c91473ccc50948c59d8c7a77942",
+    },
+    "setup.md": {
+        "1227bf5c95afbb13867c484eae58e5d873f83bf5b9d53d6e3380935918ea1cbe",
+        "4dfa3ffb3e4db4e011cbcfc58cc8eea69e39a8035c1968c93806f26ed289c212",
+    },
+    "AGENTS.md": {
+        "1e690223ebc3df2275f9e0901f38b6a7001183b7d3b99074f06ff01137c112d1",
+        "24efb3d616899634565a774d73dccf4587420950d8403af449f46bf5a5b8cbb8",
+        "a105dfdd996f32cf11e198a6bfb5848b66140519dfe0e3211809efc8e3dfc5bd",
+    },
+}
+
 
 def rel_parents(project: Path, rel: Path) -> list[Path]:
     return [project / p for p in rel.parents if p != Path(".")]
@@ -69,6 +88,35 @@ def parse_target_list(raw: str) -> list[str]:
                 f"Unknown target '{item}'. Choose from: {', '.join(SUPPORTED_TARGETS)}, all"
             )
     return items
+
+
+def global_file_states(home, targets, output_mode):
+    variants = {mode: render_global_skills(targets, mode) for mode in ("adaptive", "neutral", "themed")}
+    for rel, content in variants[output_mode].items():
+        path = home / rel
+        if _is_redirected(home, rel):
+            state = "redirected"
+        elif any(p.exists() and not p.is_dir() for p in rel_parents(home, rel)):
+            state = "blocked"
+        elif not path.exists():
+            state = "missing"
+        elif not path.is_file():
+            state = "blocked"
+        else:
+            try:
+                actual = path.read_bytes().replace(b"\r\n", b"\n")
+            except OSError:
+                yield rel, content, "unreadable"
+                continue
+            if actual == content.encode("utf-8"):
+                state = "current"
+            elif any(actual == files[rel].encode("utf-8") for files in variants.values()):
+                state = "current (different output mode)"
+            elif hashlib.sha256(actual).hexdigest() in GLOBAL_PREVIOUS.get(rel.name, ()):
+                state = "upgradeable"
+            else:
+                state = "modified"
+        yield rel, content, state
 
 
 # npm-based hosts publish their version alongside their launcher. Inspect metadata
@@ -116,6 +164,7 @@ def repository_health(project):
 
 
 def doctor(project, targets):
+    print("Scope: project diagnostics and adapter rendering. Installation integrity, native discovery and delegation are unverified.")
     repo, failed = repository_health(project)
     print("Git:", repo)
     print("Python:", sys.version.split()[0], "(requires 3.10+)")
@@ -166,7 +215,7 @@ def _install(
     parser = DiagnosticParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("project", type=Path, nargs="?", help="existing project root (omit with --global)")
     parser.add_argument("--global", dest="global_install", action="store_true",
-                        help="install user-level skills for codex or claude; requires --target")
+                        help="manage user-level codex or claude skills; doctor checks both by default")
     parser.add_argument(
         "--target",
         type=parse_target_list,
@@ -218,14 +267,16 @@ def _install(
     parser.add_argument(
         "--upgrade",
         action="store_true",
-        help="back up and replace an unchanged original HAWKINS or Storyboard Crew installation",
+        help="back up and replace recognized unmodified project or user-level files",
     )
     parser.add_argument("--doctor", action="store_true", help="report read-only setup diagnostics")
     args = parser.parse_args(argv)
     if args.global_install:
         if args.project is not None or any((args.init, args.yes, args.answers, args.refresh,
-                                           args.roles_only, args.upgrade, args.doctor, args.context_dir)):
+                                           args.roles_only, args.context_dir)):
             parser.error("--global cannot be combined with a project or project setup options")
+        if args.doctor and args.target is None:
+            args.target = ["codex", "claude"]
         if not args.target or any(target not in {"codex", "claude"} for target in args.target):
             parser.error("--global requires --target codex, claude, or codex,claude")
     elif args.project is None:
@@ -253,7 +304,7 @@ def _install(
     if not project.is_dir():
         parser.error("Choose a directory")
     cli_targets = args.target if args.target is not None else parse_target_list(default_target)
-    if args.doctor:
+    if args.doctor and not args.global_install:
         return doctor(project, cli_targets)
 
     selected_targets = cli_targets
@@ -293,7 +344,12 @@ def _install(
 
     try:
         if args.global_install:
-            files = render_global_skills(selected_targets, selected_mode)
+            global_files = list(global_file_states(project, selected_targets, selected_mode))
+            if args.doctor:
+                for rel, _, state in global_files:
+                    print(rel, state)
+                return int(any(not state.startswith("current") for _, _, state in global_files))
+            files = {}
         elif args.init:
             files = render_targets(
                 selected_targets,
@@ -321,7 +377,7 @@ def _install(
     conflicts: list[Path] = []
     guide = project / "AGENTS.md"
     previous = LEGACY
-    if args.upgrade and guide.is_file() and not guide.is_symlink():
+    if args.upgrade and not args.global_install and guide.is_file() and not guide.is_symlink():
         if hashlib.sha256(guide.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == PREVIOUS["AGENTS.md"]:
             previous = PREVIOUS
     legacy = [Path(key) for key in previous]
@@ -344,11 +400,26 @@ def _install(
                     conflicts.append(external_context)
             else:
                 print("Unchanged", sanitize(str(external_context)))
+        elif any(parent.exists() and not parent.is_dir() for parent in external_context.parents):
+            conflicts.append(external_context)
         else:
             pending.append((external_context, hawkins_md))
             print("New", sanitize(str(external_context)))
 
-    if args.upgrade:
+    if args.global_install:
+        for rel, content, state in global_files:
+            if state == "current":
+                print("Unchanged", rel)
+            elif state == "missing":
+                print("New", rel)
+                pending.append((project / rel, content))
+            elif args.upgrade and state in ("upgradeable", "current (different output mode)"):
+                print("Replace", rel)
+                replace_rel_paths.append(rel)
+                pending.append((project / rel, content))
+            else:
+                conflicts.append(rel)
+    elif args.upgrade:
         for rel in legacy:
             old = project / rel
             if (
@@ -435,7 +506,8 @@ def _install(
     created: list[Path] = []
     try:
         if replace_rel_paths or external_replace:
-            backup = Path(tempfile.mkdtemp(prefix="hawkins-backup-", dir=project.parent))
+            backup_dir = project if args.global_install else project.parent
+            backup = Path(tempfile.mkdtemp(prefix="hawkins-backup-", dir=backup_dir))
             print("Backup", sanitize(str(backup)), flush=True)
             for rel in replace_rel_paths:
                 target_backup = backup / rel

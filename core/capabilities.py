@@ -16,7 +16,7 @@ _LAYOUTS = {
     "copilot": (".github/skills", ".agents/skills"),
     "opencode": (".opencode/skills", ".agents/skills"),
     "windsurf": (".windsurf/skills",),
-    "antigravity": (".agent/skills",),
+    "antigravity": (".agents/skills", ".agent/skills"),
 }
 
 

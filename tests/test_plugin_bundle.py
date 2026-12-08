@@ -1,14 +1,16 @@
 """The installed plugin contains only its declared instructions and runtime."""
 import json
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 
 from scripts.build_plugin import (
-    build, ROOT, SOURCES, RUNTIME_ROOT, RUNTIME_SOURCES, MANIFESTS,
+    build, ROOT, SOURCES, RUNTIME_ENTRY, RUNTIME_SOURCES, MANIFESTS,
 )
 
-PLUGIN_FILES = set(SOURCES + MANIFESTS) | {RUNTIME_ROOT / rel for rel in RUNTIME_SOURCES}
+PLUGIN_FILES = set(SOURCES + RUNTIME_SOURCES + MANIFESTS) | {RUNTIME_ENTRY}
 
 
 class PluginBundleTests(unittest.TestCase):
@@ -38,10 +40,29 @@ class PluginBundleTests(unittest.TestCase):
         for manifest in MANIFESTS:
             self.assertFalse((ROOT / manifest).exists())
         self.assertEqual(
-            {path.parent.name for path in (bundle / "skills").glob("*/SKILL.md")},
-            {"hawkins"},
+            list(bundle.rglob("SKILL.md")),
+            [bundle / "skills/hawkins/SKILL.md"],
         )
         self.assertTrue((bundle / "skills/hawkins/reference/setup.md").is_file())
+
+    def test_built_package_exposes_one_skill_and_can_initialize_a_project(self):
+        with TemporaryDirectory() as folder, TemporaryDirectory() as project:
+            root = self.fixture(folder)
+            build(root)
+            bundle = root / "plugins/hawkins"
+            for manifest in MANIFESTS:
+                data = json.loads((bundle / manifest).read_text(encoding="utf-8"))
+                self.assertEqual(list((bundle / data["skills"]).rglob("SKILL.md")),
+                                 [bundle / "skills/hawkins/SKILL.md"])
+            result = subprocess.run(
+                [sys.executable, "-I", str(bundle / RUNTIME_ENTRY),
+                 "init", "--yes", "--target", "codex"],
+                cwd=project, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            installed = Path(project) / ".agents/skills/hawkins/SKILL.md"
+            self.assertTrue(installed.is_file())
+            build(root, check=True)
 
     def test_build_ignores_unrelated_repository_files_and_detects_drift(self):
         with TemporaryDirectory() as folder:

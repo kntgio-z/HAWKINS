@@ -11,7 +11,7 @@ source of truth for:
   - opencode    (AGENTS.md + .opencode/agents/*.md + .opencode/skills/hawkins/*)
   - windsurf    (.windsurf/rules/hawkins.md + .windsurf/skills/hawkins/*)
   - mcp         (.hawkins/workflow.json + .hawkins/mcp_server.py + .hawkins/core/* + .hawkins/mcp-config.example.json)
-  - antigravity (rules/AGENTS.md + agents/*.md + .agent/skills/hawkins/*)
+  - antigravity (.agents/rules/AGENTS.md + .agents/agents/*.md + .agents/skills/hawkins/*)
 
 Python 3.10+, standard library only.
 """
@@ -58,7 +58,7 @@ SKILL_ROOTS = {
     "copilot": ".github/skills",
     "opencode": ".opencode/skills",
     "windsurf": ".windsurf/skills",
-    "antigravity": ".agent/skills",
+    "antigravity": ".agents/skills",
 }
 
 
@@ -73,7 +73,7 @@ def render_bootstrap_skills(
         include_skills=False,
     )
     agent_roots = (".codex/agents/", ".claude/agents/", ".cursor/agents/", ".gemini/agents/",
-                   ".github/agents/", ".opencode/agents/", "agents/")
+                   ".github/agents/", ".opencode/agents/", ".agents/agents/")
     bootstrap = {
         path: content for path, content in rendered.items()
         if not any(path.as_posix().startswith(root) for root in agent_roots)
@@ -81,6 +81,8 @@ def render_bootstrap_skills(
     for target in dict.fromkeys(list(SUPPORTED_TARGETS) if "all" in targets else targets):
         if target in SKILL_ROOTS:
             bootstrap.update(_render_hawkins_skill(target, output_mode))
+            # Keep the root guide stable across init while profiles are absent.
+            bootstrap[Path(SKILL_ROOTS[target]) / "hawkins/reference/AGENTS.md"] = _guide_for_mode(output_mode)
     return bootstrap
 
 
@@ -88,7 +90,16 @@ def _render_role_skills(
     target: str, output_mode: str, agents_path: Path | None = None
 ) -> dict[Path, str]:
     root = Path(SKILL_ROOTS[target])
-    files: dict[Path, str] = {}
+    guide = parse_agents_md(agents_path)
+    lead = guide["lead"]
+    if output_mode == "neutral":
+        lead = de_theme_text(lead)
+    files = {root / "hopper/SKILL.md": (
+        "---\nname: hopper\n"
+        f"description: {json.dumps(LEAD_SPEC.neutral_description)}\n---\n\n"
+        f"{_voice_banner(output_mode)}Act as the lead and integrator in the main session.\n\n"
+        f"{lead}\n\n{guide['shared_rules']}\n"
+    )}
     for role_id in SPECIALISTS:
         desc = _role_description(role_id, output_mode)
         body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
@@ -258,7 +269,8 @@ def render_claude(
         f"{_voice_banner(output_mode)}"
         f"{parsed['middleman']}\n"
     )
-    files[Path(".claude/skills/hawkins-middleman/SKILL.md")] = skill_md
+    if include_skills is not False:
+        files[Path(".claude/skills/hawkins-middleman/SKILL.md")] = skill_md
     if include_guide if include_skills is None else include_skills:
         files.update(_render_hawkins_skill("claude", output_mode))
 
@@ -367,9 +379,9 @@ def render_opencode(
     for role_id, spec in SPECIALISTS.items():
         desc = _role_description(role_id, output_mode)
         body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
-        permission_block = "permission:\n  external_directory: deny\n"
+        permission_block = "permission:\n  external_directory: deny\n  task: deny\n"
         if spec.read_only_default:
-            permission_block += "  edit: deny\n  write: deny\n  bash: deny\n  task: deny\n"
+            permission_block += "  edit: deny\n  write: deny\n  bash: deny\n"
         files[Path(".opencode/agents") / f"{role_id}.md"] = (
             f"---\ndescription: {json.dumps(desc)}\nmode: subagent\n{permission_block}---\n\n{body}\n"
         )
@@ -479,14 +491,14 @@ def render_antigravity(
     files: dict[Path, str | bytes] = {}
     parsed = parse_agents_md(agents_path)
     if include_guide:
-        files[Path("rules/AGENTS.md")] = _guide_for_mode(output_mode, agents_path, "agents/{role}.md")
+        files[Path(".agents/rules/AGENTS.md")] = _guide_for_mode(output_mode, agents_path, ".agents/agents/{role}.md")
     if include_guide if include_skills is None else include_skills:
         files.update(_render_hawkins_skill("antigravity", output_mode))
-    files[Path("agents/hopper.md")] = f"---\nname: hopper\ndescription: Lead & Integrator: scopes and coordinates engineering work.\n---\n\n{parsed['lead']}\n"
+    files[Path(".agents/agents/hopper.md")] = f'---\nname: hopper\ndescription: "Lead & Integrator: scopes and coordinates engineering work."\n---\n\n{parsed["lead"]}\n'
     for role_id in SPECIALISTS:
         desc = _role_description(role_id, output_mode)
         body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
-        files[Path("agents") / f"{role_id}.md"] = f"---\nname: {role_id}\ndescription: {desc}\n---\n\n{body}\n"
+        files[Path(".agents/agents") / f"{role_id}.md"] = f"---\nname: {role_id}\ndescription: {json.dumps(desc)}\nsubagent: true\n---\n\n{body}\n"
     return files
 
 

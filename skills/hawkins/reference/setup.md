@@ -6,18 +6,18 @@ Use this playbook when the user enters `$hawkins init` or `/hawkins init` in the
 
 Ask one short question before inspecting or writing anything:
 
-> Should HAWKINS be set up **in this app/project** or **outside the app** as a user-level installation?
+> Do you want to initialize HAWKINS **in this app/project**, keep this project's context **outside the app**, or install the base skill for your user account?
 
 Use the existing CLI/setup engine for the selected scope so chat and CLI produce the same files, prompts, conflict handling, and backups:
 
-- **In this app/project:** run `hawkins init` from the project root. If the `hawkins` executable is unavailable, run the bundled `runtime/hawkins_cli.py init` from this skill's directory, using the app as the working directory.
-- **Outside the app:** ask which supported user-level host to install for (`codex`, `claude`, or both), then run `hawkins --global --target <host> --apply`. If the `hawkins` executable is unavailable, run the bundled `runtime/hawkins_cli.py --global --target <host> --apply` from this skill's directory.
+- **In this app/project:** collect the questionnaire below. From the project root, preview with `hawkins init --answers FILE --dry-run` and apply confirmed choices with `hawkins init --answers FILE --apply`. For plugin installs use `python -B <skill>/runtime/hawkins_cli.py` as the entry point so the engine matches this playbook.
+- **Outside the app:** distinguish installing a user-level entry point from keeping this project's context private. For the entry point, offer Codex, Claude, or both. Pass `codex,claude` for both. Preview with `hawkins --global --target codex,claude` and add `--apply` to write. For external project context, continue through project init and ask for the context directory. Check the executing CLI's help before constructing commands. A conflict or nonzero exit leaves that operation incomplete. Report the conflicting paths. Adapter diagnostics alone cannot establish installation or activation.
 
 Do not manually recreate the CLI's `.hawkins.md`, harness files, or workflow files in chat. If the CLI is unavailable and no HAWKINS checkout path is provided, stop and report that setup cannot be made CLI-equivalent yet.
 
 ## Inspect first
 
-Resolve context before reading it: prefer `.hawkins.md` in the project or a nearest parent workspace, then use `HAWKINS_CONTEXT_DIR/.hawkins.md` when configured. A `--context-dir DIR` init flag overrides the environment variable and writes only to that external directory. Report the resolved path and whether it came from the project or external fallback. Then read relevant README, PRODUCT, DESIGN, manifests, and CI configuration. Identify purpose/users, invariants, protected areas, and verification commands. Detect the active host from the session or existing configuration. Do not ask the user to repeat information already available.
+Run `hawkins context` from the project root to resolve the saved file. Inspect the resolved file, README, manifests and CI commands for defaults.
 
 ## Harness-native Q&A
 
@@ -25,9 +25,11 @@ Run this questionnaire in the harness conversation that invoked `init`, so the u
 
 | Harness | Init interface |
 | --- | --- |
-| Codex | Use the `$hawkins init` conversation/onboarding skill, then invoke the bundled CLI after answers are complete. |
-| Claude Code | Use the `/hawkins init` conversation, then invoke the bundled CLI after answers are complete. |
-| Cursor, Gemini CLI, GitHub Copilot, OpenCode, Windsurf, Antigravity | Use the harness chat prompt for `/hawkins init` (or the equivalent installed skill entry), then invoke the bundled CLI after answers are complete. |
+| Codex | Use the available structured user-input tool in the current session, respecting its mode and question limits. |
+| Claude Code | Use AskUserQuestion when available. |
+| Gemini CLI | Use the interactive `ask_user` tool. Use text input for comma-separated harness IDs when all choices do not fit a single chooser. [Gemini tool reference](https://geminicli.com/docs/tools/ask-user/) |
+| GitHub Copilot CLI | Use `ask_user` when exposed. If questions are suppressed and answers are missing, report what is needed and stop before applying. [CLI reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference) |
+| Cursor, OpenCode, Windsurf, Antigravity or Copilot IDE | Use the session's structured question tool when exposed, otherwise ask in the harness chat. Invoke the bundled CLI once the answers are complete. |
 | Universal or MCP-only setup | Use the current chat prompt; generate the universal/MCP files only when selected. |
 
 If a harness has no native interactive prompt or cannot run the CLI, collect the same answers in chat and report the exact fallback command or missing installer access. The four questions are: selected harnesses; project purpose and users; project-specific constraints or protected areas; and verification commands. `output_mode` and workflow/MCP inclusion are configuration answers, not reasons to omit any of those questions.
@@ -41,11 +43,11 @@ Summarize what is known, then ask at most four short questions in one batch, omi
 3. What project-specific constraints or protected areas must be preserved?
 4. Which commands verify changes, if they cannot be found in the repository?
 
-Default to adaptive voice and existing tools. Do not ask about voice modes, role names, workflow engines, or MCP. Honor explicitly requested overrides. On refresh, preserve existing settings and ask only about meaningful changes. If nothing is missing, proceed without a questionnaire.
+Show the proposed answers, including any detected verification commands. Use the host's structured question interface when exposed, otherwise ask in chat. On cancellation stop before applying. For project init, pass the confirmed answers as a temporary JSON object via `--answers FILE`. Use the keys `targets`, `project_summary`, `boundaries`, and `verification`. The target selection determines workflow inclusion unless the user overrides `include_workflow`. Voice defaults to adaptive. For refresh, read existing settings and carry them into the answers before applying changes.
 
 ## Save concise context
 
-Write `.hawkins.md` at the project root by default, or at `<HAWKINS_CONTEXT_DIR>/.hawkins.md` when external context is selected, retaining existing custom facts on refresh. External context is a single shared project-context file; it is not copied into the app and does not support per-file overrides. Use `--context-dir DIR` for a one-off override or set `HAWKINS_CONTEXT_DIR` for repeatable setup:
+Store context at the project root or under the chosen external directory in a subdirectory keyed by the normalized absolute project path. Set `HAWKINS_CONTEXT_DIR` in future harness sessions to rediscover external context. A one-time `--context-dir DIR` does not persist an environment setting. After a checkout move or upgrade from flat external storage, verify ownership before copying any legacy context to the new project-specific location. The context records:
 
 - **Configuration:** project, harnesses, output voice, detected stack, and installed local workflow/MCP status.
 - **Project Context & Invariants:** purpose/users and critical invariants.

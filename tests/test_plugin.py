@@ -168,6 +168,11 @@ class TranslatorMiddlemanTests(unittest.TestCase):
                 for suffix in ("", " Build backend API migrations and responsive UI end-to-end"):
                     with self.subTest(sigil=sigil, role=role, suffix=suffix):
                         env = translate_prompt(f"{sigil}hawkins:{role}{suffix}")
+                        if role == "hopper" and suffix:
+                            self.assertEqual({a.role_id for a in env.assignments},
+                                             {"mike", "eleven", "dustin", "max", "nancy", "steve", "robin"})
+                            self.assertTrue(env.requires_handoffs)
+                            continue
                         self.assertEqual([a.role_id for a in env.assignments], [role])
                         self.assertEqual(env.crew_size, "solo")
                         self.assertFalse(env.requires_handoffs)
@@ -272,9 +277,9 @@ class AdapterAndBundleTests(unittest.TestCase):
             "gemini": (".gemini/skills", ".gemini/agents"),
             "copilot": (".github/skills", ".github/agents"),
             "opencode": (".opencode/skills", ".opencode/agents"),
-            "antigravity": (".agent/skills", "agents"),
+            "antigravity": (".agents/skills", ".agents/agents"),
         }
-        expected_skills = {"hawkins", "dustin", "max", "nancy", "robin", "mike", "eleven", "steve"}
+        expected_skills = {"hawkins", "hopper", "dustin", "max", "nancy", "robin", "mike", "eleven", "steve"}
         expected_agents = {"dustin", "max", "nancy", "robin", "mike", "eleven", "steve"}
         for target, (skill_root, agent_root) in expected.items():
             with self.subTest(target=target):
@@ -448,7 +453,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(len(list((self.project / ".codex/agents").glob("*.toml"))), 7)
         self.assertEqual(
             {p.parent.name for p in (self.project / ".agents/skills").glob("*/SKILL.md")},
-            {"hawkins", "dustin", "max", "nancy", "robin", "mike", "eleven", "steve"},
+            {"hawkins", "hopper", "dustin", "max", "nancy", "robin", "mike", "eleven", "steve"},
         )
 
     def test_removed_marketplace_target_rejects_apply_before_writes(self):
@@ -476,7 +481,8 @@ class InstallerTests(unittest.TestCase):
                 (self.project / ".codex").symlink_to(outside, target_is_directory=True)
             except OSError:
                 self.skipTest("Symlinks unavailable")
-            self.run_cli("setup_plugin.py", "--target", "codex", "--apply", ok=False)
+            self.run_cli("setup_plugin.py", "--target", "codex", "--init", "--yes", "--apply", ok=False)
+            self.assertFalse((self.project / "AGENTS.md").exists())
             self.assertFalse(list(Path(outside).iterdir()))
 
     def test_install_all_targets(self):

@@ -9,15 +9,24 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = (Path("AGENTS.md"), Path("assets/hawkins-logo.png"), Path("skills/hawkins/SKILL.md"),
            Path("skills/hawkins/reference/setup.md"))
 RUNTIME_SOURCES = (
-    Path("AGENTS.md"), Path("workflow.json"), Path("workflow.py"), Path("hawkins_cli.py"),
-    Path("setup_plugin.py"), Path("mcp_server.py"), Path("skills/hawkins/SKILL.md"),
-    Path("skills/hawkins/reference/setup.md"),
+    Path("workflow.json"), Path("workflow.py"), Path("hawkins_cli.py"),
+    Path("setup_plugin.py"), Path("mcp_server.py"),
     *(Path("core") / name for name in (
         "__init__.py", "adapters.py", "capabilities.py", "context_sizes.py",
         "context.py", "evidence.py", "redaction.py", "schema.py", "setup_qa.py", "translator.py",
     )),
 )
-RUNTIME_ROOT = Path("skills/hawkins/runtime")
+RUNTIME_ENTRY = Path("skills/hawkins/runtime/hawkins_cli.py")
+# Keep the documented skill-relative command while sharing the package's data files.
+LAUNCHER = b"""from pathlib import Path
+import sys
+
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    from hawkins_cli import main
+    raise SystemExit(main())
+"""
 MANIFESTS = (Path(".codex-plugin/plugin.json"), Path(".claude-plugin/plugin.json"))
 
 
@@ -36,8 +45,7 @@ def safe_path(root: Path, relative: Path) -> Path:
 def build(root: Path = ROOT, *, check: bool = False) -> None:
     root = root.resolve()
     bundle = safe_path(root, Path("plugins/hawkins"))
-    runtime_destinations = {RUNTIME_ROOT / rel for rel in RUNTIME_SOURCES}
-    allowed = set(SOURCES + MANIFESTS) | runtime_destinations
+    allowed = set(SOURCES + RUNTIME_SOURCES + MANIFESTS) | {RUNTIME_ENTRY}
     directories = {p for rel in allowed for p in rel.parents if p != Path(".")}
     for current, dirs, files in os.walk(bundle, followlinks=False):
         for name in dirs + files:
@@ -48,8 +56,8 @@ def build(root: Path = ROOT, *, check: bool = False) -> None:
     for rel in MANIFESTS:
         if not safe_path(bundle, rel).is_file():
             raise ValueError(f"Missing canonical manifest: {rel}")
-    contents = {rel: safe_path(root, rel).read_bytes() for rel in SOURCES}
-    contents.update({RUNTIME_ROOT / rel: safe_path(root, rel).read_bytes() for rel in RUNTIME_SOURCES})
+    contents = {rel: safe_path(root, rel).read_bytes() for rel in SOURCES + RUNTIME_SOURCES}
+    contents[RUNTIME_ENTRY] = LAUNCHER
     for rel, content in contents.items():
         destination = safe_path(bundle, rel)
         if check:

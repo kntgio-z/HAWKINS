@@ -12,7 +12,7 @@ Use this skill whenever the user invokes `/hawkins`, `$hawkins`, `/hawkins:<agen
 
 ## 1. Load context; setup is optional
 
-Read the project's existing instructions and resolve `.hawkins.md` before planning: prefer the project (or nearest parent workspace) copy, then use `HAWKINS_CONTEXT_DIR/.hawkins.md` when configured. Load its output voice, invariants, verification commands, and protected boundaries, and report which context source was used. If the installed skill includes `reference/AGENTS.md`, read it for the full role definitions and workflow; in a plugin checkout, read `../../AGENTS.md` instead when that file is present; project-specific instructions and the user's task still determine scope.
+Read the project instructions, then run `hawkins context` from the project root (or `python -B <skill>/runtime/hawkins_cli.py context` in the plugin). Read the returned path. A missing context is normal before init. Project or parent context takes precedence over the project-specific entry in `HAWKINS_CONTEXT_DIR`. Read `reference/AGENTS.md` when installed, or the plugin root's `AGENTS.md`.
 
 A missing `.hawkins.md` is not a setup gate. Inspect the repository and proceed with the task using the installed voice policy (default `adaptive`). Ask only if missing information materially affects that task. Do not create project configuration or install profiles merely because this skill is installed globally. `HAWKINS_CONTEXT_DIR` is an optional external context directory; it is never a reason to copy context into the project.
 
@@ -20,7 +20,7 @@ For an explicit `$hawkins init`, `/hawkins init`, `setup`, or `teach` request, r
 
 ### Delegation
 
-The front-door skill is the coordinator. For any non-trivial task, use the host's subagent/task tool to invoke `hopper` first with the translated brief. `hopper` may then invoke the named specialist agents in the envelope, in dependency order, and must integrate their handoffs before replying. If the host does not expose subagents, perform the same assignments sequentially and say that delegation was unavailable. Never silently do specialist work in the coordinator when a matching agent is available.
+The main session acts as `hopper` and owns integration. Handle trivial work directly. For other tasks, delegate each scoped assignment directly to the matching specialist when the host permits delegation. If only generic workers are available, give each worker its role instructions, path ownership, restrictions, and acceptance checks. Specialists return evidence to the main session and never spawn agents. When delegation is unavailable or disallowed, perform the assignments sequentially and identify any self-review. An explicit specialist request goes directly to that role.
 
 ## 2. Subcommands and Routing
 

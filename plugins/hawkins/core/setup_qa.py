@@ -22,7 +22,7 @@ HARNESS_MARKERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("copilot", (".github/copilot-instructions.md", ".github/agents")),
     ("opencode", (".opencode",)),
     ("windsurf", (".windsurf",)),
-    ("antigravity", (".agent", "rules/AGENTS.md", "agents")),
+    ("antigravity", (".agents/rules", ".agents/agents", ".agent")),
     ("mcp", (".hawkins/mcp_server.py",)),
     ("universal", ("AGENTS.md", ".agents", ".hawkins/workflow.json")),
 )
@@ -159,7 +159,7 @@ def _normalize_targets(raw: str | list[str], fallback: list[str]) -> list[str]:
     return list(dict.fromkeys(items))
 
 
-def _normalize_bool(raw: object, default: bool = False) -> bool:
+def _normalize_bool(raw: object) -> bool:
     if isinstance(raw, bool):
         return raw
     text = str(raw).strip().lower()
@@ -167,7 +167,7 @@ def _normalize_bool(raw: object, default: bool = False) -> bool:
         return True
     if text in {"n", "no", "false", "0"}:
         return False
-    return default
+    raise ValueError("include_workflow requires a boolean")
 
 
 def default_answers(
@@ -213,21 +213,42 @@ def run_interactive_qa(
     inspection = inspect_project(project)
     answers = default_answers(inspection, targets=targets, output_mode=output_mode)
 
-    if preset:
+    if preset is not None:
+        if not accept_defaults:
+            required = {"project_summary", "boundaries"}
+            if targets is None:
+                required.add("targets")
+            if not inspection["suggested_commands"]:
+                required.add("verification")
+            missing = required - preset.keys()
+            if missing:
+                raise ValueError("Missing setup answers: " + ", ".join(sorted(missing)) +
+                                 ". Supply the answers or use --yes to accept detected defaults.")
+        allowed = {"targets", "output_mode", "include_workflow", "project_summary", "invariants", "verification", "boundaries"}
+        unknown = preset.keys() - allowed
+        if unknown:
+            raise ValueError(f"Unknown setup answer: {sorted(unknown)[0]}")
         for key, value in preset.items():
-            if key == "targets" and value is not None:
-                answers["targets"] = _normalize_targets(value, answers["targets"])  # type: ignore[arg-type]
+            if value is None:
+                raise ValueError(f"Missing value for {key}")
+            if key == "targets":
+                items = value.split(",") if isinstance(value, str) else value
+                if not isinstance(items, list) or not items or not all(isinstance(t, str) and t.strip() for t in items):
+                    raise ValueError("targets requires a nonempty selection")
+                answers["targets"] = _normalize_targets(items, answers["targets"])  # type: ignore[arg-type]
+                if "include_workflow" not in preset:
+                    answers["include_workflow"] = any(t in {"universal", "mcp", "all"} for t in answers["targets"])
             elif key == "output_mode" and isinstance(value, str):
                 mode = value.strip().lower()
                 if mode not in VOICE_MODES:
                     raise ValueError(f"Unsupported output_mode '{value}'. Choose from: {', '.join(VOICE_MODES)}")
                 answers["output_mode"] = mode
-            elif key == "include_workflow" and value is not None:
-                answers["include_workflow"] = _normalize_bool(value, bool(answers["include_workflow"]))
-            elif key in {"project_summary", "invariants", "verification", "boundaries"} and value is not None:
-                text = str(value).strip()
-                if text:
-                    answers[key] = text
+            elif key == "include_workflow":
+                answers["include_workflow"] = _normalize_bool(value)
+            elif key in {"project_summary", "invariants", "verification", "boundaries"} and isinstance(value, str) and value.strip():
+                answers[key] = value.strip()
+            else:
+                raise ValueError(f"Unsupported setup answer: {key}")
         return answers
 
     if accept_defaults:

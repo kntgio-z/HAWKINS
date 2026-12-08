@@ -1,6 +1,6 @@
 # Set up HAWKINS
 
-## Plugin installation: separate picker entries
+## Plugin installation
 
 Install one HAWKINS plugin with a single front-door skill. Clone this checkout outside your application repository. These commands use the local checkout, including changes that have not been published yet.
 
@@ -31,7 +31,7 @@ Both catalogs select `plugins/hawkins/`, rather than the repository root. Its ma
 
 ### Maintaining the plugin bundle
 
-The checked-in `plugins/hawkins/` package contains the two host manifests, `AGENTS.md`, the single front-door skill, the setup reference, and a self-contained runtime under `skills/hawkins/runtime/`. It excludes tests, benchmarks, development assets, Git data, and local workflow state. The runtime lets agent chat perform CLI-equivalent setup even when no `hawkins` executable is installed.
+The checked-in `plugins/hawkins/` package contains the two host manifests, the front-door skill and a self-contained Python runtime. The launcher at `skills/hawkins/runtime/hawkins_cli.py` imports the implementation from the package root. This lets chat run setup without an installed CLI and keeps nested skill definitions out of discovery.
 
 After changing canonical instructions in root `AGENTS.md` or `skills/`, regenerate and check the bundle before distributing it:
 
@@ -97,7 +97,7 @@ The CLI scans manifests and context filenames; an agent can read the actual docu
 
 Commit `.hawkins.md` and generated guides/profiles if the team should share them. Keep `.hawkins-workflow.sqlite3` local. Installing the skill globally does not require project files; explicitly invoking `/hawkins init` asks for the desired scope and runs the same setup engine.
 
-For private or centrally managed context, use `HAWKINS_CONTEXT_DIR` or `hawkins --init --context-dir DIR`. The external `.hawkins.md` is written outside the app and is used only when no project or parent-workspace context exists.
+For private or centrally managed context, set `HAWKINS_CONTEXT_DIR` to an external directory. Setup stores `.hawkins.md` in a subdirectory keyed by the checkout’s normalized absolute path. Use `hawkins --init --context-dir DIR` to override the directory for one setup run, then set `HAWKINS_CONTEXT_DIR` to that directory for later sessions. From the project root, `hawkins context` prints the first file it finds in this order: the project’s `.hawkins.md`, the nearest parent’s `.hawkins.md`, then the checkout’s external file. After moving a checkout or upgrading from a single shared external file, verify which project owns the old context before copying it to the new location.
 
 ## Useful commands
 

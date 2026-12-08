@@ -5,8 +5,10 @@ Python 3.10+, standard library only.
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 from core.schema import ROOT
+from core.context import resolve_context
 from core.translator import main as translator_main
 import setup_plugin
 
@@ -40,6 +42,7 @@ def _print_help() -> int:
         "       hawkins init [options]\n"
         "       hawkins --global --target codex,claude [--apply]\n"
         "       hawkins doctor [--target TARGETS]\n"
+        "       hawkins context [PROJECT]\n"
         '       hawkins translate "<prompt>" [--format json|markdown]\n\n'
         "Examples:\n"
         "  hawkins --init                  Run interactive setup Q&A in current directory\n"
@@ -60,6 +63,20 @@ def main(argv: list[str] | None = None) -> int:
         return _print_help()
     if raw == ["--setup-help"]:
         return setup_plugin.main(["--help"])
+    if raw[0] == "context":
+        if len(raw) > 2 or any(arg.startswith("-") for arg in raw[1:]):
+            print("usage: hawkins context [PROJECT]", file=sys.stderr)
+            return 2
+        try:
+            resolved = resolve_context(Path(raw[1] if len(raw) == 2 else "."))
+        except (OSError, ValueError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        if resolved.path:
+            print(resolved.path)
+            return 0
+        print("No project context found.", file=sys.stderr)
+        return 1
     if raw[0] == "translate":
         return translator_main(raw[1:])
     if raw[0] == "init":

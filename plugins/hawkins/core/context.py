@@ -1,6 +1,7 @@
 """Safe project-context resolution for local and external HAWKINS context."""
 from __future__ import annotations
 
+import hashlib
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -39,7 +40,11 @@ def configured_context_dir(project: Path, value: str | Path | None = None) -> Pa
 
 def context_destination(project: Path, value: str | Path | None = None) -> Path | None:
     directory = configured_context_dir(project, value)
-    return None if directory is None else _safe_path(directory / CONTEXT_FILENAME)
+    if directory is None:
+        return None
+    identity = os.path.normcase(str(_safe_path(project)))
+    project_key = hashlib.sha256(os.fsencode(identity)).hexdigest()
+    return _safe_path(directory / project_key / CONTEXT_FILENAME)
 
 
 def resolve_context(project: Path, value: str | Path | None = None) -> ContextResolution:

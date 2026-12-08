@@ -18,3 +18,7 @@ py-modules = ["hawkins_cli", "setup_plugin", "setup_hawkins", "mcp_server", "wor
 
 [tool.setuptools.packages.find]
 include = ["core*"]
+
+# The CLI resolves these canonical assets relative to the parent of core/.
+[tool.setuptools.package-data]
+core = ["../AGENTS.md", "../workflow.json", "../skills/hawkins/SKILL.md", "../skills/hawkins/reference/setup.md"]

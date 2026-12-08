@@ -18,6 +18,16 @@ from core.setup_qa import inspect_project, render_hawkins_md, run_interactive_qa
 
 
 class SetupQATests(unittest.TestCase):
+    def test_saved_harness_choice_replaces_detected_workflow_default(self):
+        with TemporaryDirectory() as tmp:
+            answers = run_interactive_qa(Path(tmp), accept_defaults=True, preset={"targets": ["codex"]})
+            self.assertFalse(answers["include_workflow"])
+            with self.assertRaisesRegex(ValueError, "Missing setup answers"):
+                run_interactive_qa(Path(tmp), preset={"targets": ["codex"]})
+            for preset in ({"include_workflow": "maybe"}, {"target": "codex"}, {"targets": 1}):
+                with self.subTest(preset=preset), self.assertRaises(ValueError):
+                    run_interactive_qa(Path(tmp), accept_defaults=True, preset=preset)
+
     def test_inspect_project_detects_harnesses_stack_and_commands(self):
         with TemporaryDirectory() as tmp:
             project = Path(tmp)
@@ -247,9 +257,18 @@ class SetupQATests(unittest.TestCase):
             )
             self.assertIn("Setup complete", result.stdout)
             self.assertFalse((project / ".hawkins.md").exists())
-            self.assertTrue((external / ".hawkins.md").is_file())
+            context, = external.glob("*/.hawkins.md")
+            other = root / "other"
+            other.mkdir()
+            subprocess.run(
+                [sys.executable, str(ROOT / "setup_plugin.py"), str(other),
+                 "--init", "--yes", "--context-dir", str(external), "--apply"],
+                capture_output=True, text=True, check=True,
+            )
+            other_context, = set(external.glob("*/.hawkins.md")) - {context}
+            other_bytes = other_context.read_bytes()
 
-            (external / ".hawkins.md").write_text("custom context\n", encoding="utf-8")
+            context.write_text("custom context\n", encoding="utf-8")
             conflict = subprocess.run(
                 [
                     sys.executable, str(ROOT / "setup_plugin.py"), str(project),
@@ -258,7 +277,7 @@ class SetupQATests(unittest.TestCase):
             )
             self.assertNotEqual(conflict.returncode, 0)
             self.assertIn("Conflict", conflict.stdout)
-            self.assertEqual((external / ".hawkins.md").read_text(encoding="utf-8"), "custom context\n")
+            self.assertEqual(context.read_text(encoding="utf-8"), "custom context\n")
 
             refreshed = subprocess.run(
                 [
@@ -267,8 +286,10 @@ class SetupQATests(unittest.TestCase):
                 ], capture_output=True, text=True, check=True,
             )
             self.assertIn("Backup", refreshed.stdout)
-            self.assertTrue((external / ".hawkins.md").is_file())
-            self.assertTrue(list(root.glob("hawkins-backup-*/external-context/.hawkins.md")))
+            self.assertNotEqual(context.read_text(encoding="utf-8"), "custom context\n")
+            backup, = root.glob("hawkins-backup-*/external-context/.hawkins.md")
+            self.assertEqual(backup.read_text(encoding="utf-8"), "custom context\n")
+            self.assertEqual(other_context.read_bytes(), other_bytes)
 
             bad_doctor = subprocess.run(
                 [sys.executable, str(ROOT / "setup_plugin.py"), str(project), "--doctor", "--init"],

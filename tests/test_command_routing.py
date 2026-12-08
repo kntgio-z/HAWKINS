@@ -13,6 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CommandRoutingTests(unittest.TestCase):
+    def test_lead_selection_keeps_specialist_routing(self):
+        for task in ("plan CSV export", "debug stale results in search"):
+            regular = translate_prompt("/hawkins " + task)
+            lead = translate_prompt("/hawkins:hopper " + task)
+            self.assertEqual([r.role_id for r in lead.assignments],
+                             [r.role_id for r in regular.assignments])
+        self.assertEqual(translate_prompt("/hawkins:hopper").assignments[0].role_id, "hopper")
+
     def test_read_only_commands_override_payload_routing(self):
         for prefix in ("$hawkins", "/hawkins", "/HAWKINS:HAWKINS"):
             for command, category, first_role in (

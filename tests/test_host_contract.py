@@ -83,6 +83,7 @@ class HostContractTests(unittest.TestCase):
             claude = rendered[Path(f".claude/agents/{role}.md")].split("---")[1]
             opencode = rendered[Path(f".opencode/agents/{role}.md")].split("---")[1]
             self.assertIn("  external_directory: deny", opencode)
+            self.assertIn("  task: deny\n", opencode)
             if spec.read_only_default:
                 self.assertEqual(codex["sandbox_mode"], "read-only")
                 self.assertIn("tools: Read, Grep, Glob\n", claude)
@@ -91,6 +92,37 @@ class HostContractTests(unittest.TestCase):
             else:
                 self.assertNotIn("sandbox_mode", codex)
                 self.assertIn("Bash", claude)
+
+    def test_bootstrap_supplies_roles_and_preserves_guide_across_init(self):
+        for target, guide in (("codex", "AGENTS.md"), ("opencode", "AGENTS.md"),
+                              ("claude", "CLAUDE.md"), ("gemini", "GEMINI.md"),
+                              ("copilot", ".github/copilot-instructions.md"),
+                              ("antigravity", ".agents/rules/AGENTS.md")):
+            with self.subTest(target=target):
+                files = adapters.render_bootstrap_skills([target])
+                reference = Path(adapters.SKILL_ROOTS[target]) / "hawkins/reference/AGENTS.md"
+                self.assertEqual(files[reference], (ROOT / "AGENTS.md").read_text(encoding="utf-8"))
+                self.assertEqual(files[Path(guide)], adapters.render_targets([target])[Path(guide)])
+                self.assertFalse(any("agents" in path.parts for path in files))
+
+    def test_antigravity_profile_descriptions_are_quoted_scalars(self):
+        files = adapters.render_targets(["antigravity"])
+        for role in ("hopper", *SPECIALISTS):
+            with self.subTest(role=role):
+                profile = files[Path(f".agents/agents/{role}.md")]
+                self.assertEqual("subagent: true" in profile.split("---")[1], role != "hopper")
+                description = profile.split("\ndescription: ", 1)[1].splitlines()[0]
+                self.assertIsInstance(json.loads(description), str)
+
+    def test_init_adds_main_session_coordinator_for_each_skill_target(self):
+        for target, root in adapters.SKILL_ROOTS.items():
+            with self.subTest(target=target):
+                path = Path(root) / "hopper/SKILL.md"
+                self.assertNotIn(path, adapters.render_bootstrap_skills([target]))
+                coordinator = adapters.render_targets([target], include_skills=True)[path]
+                self.assertIn("name: hopper\n", coordinator)
+                self.assertIn("lead and integrator in the main session", coordinator)
+                self.assertNotIn("Do not spawn agents", coordinator)
 
     def test_all_targets_apply_twice_and_installed_cli_loads(self):
         with TemporaryDirectory() as folder:

@@ -1,5 +1,8 @@
 """Compare each compact guide and its generated profiles to the canonical text."""
+import os
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -11,6 +14,31 @@ from core.schema import de_theme_text, parse_agents_md
 
 
 class ContextTests(unittest.TestCase):
+    def test_context_command_rediscovers_external_setup_in_a_later_process(self):
+        cli = [sys.executable, str(Path(__file__).resolve().parents[1] / "hawkins_cli.py")]
+        with TemporaryDirectory() as tmp:
+            project = Path(tmp) / "app"
+            project.mkdir()
+            external = Path(tmp) / "private context"
+            env = os.environ.copy()
+            env.pop("HAWKINS_CONTEXT_DIR", None)
+            subprocess.run(
+                [*cli, "--init", "--yes", "--target", "universal", "--context-dir", str(external)],
+                cwd=project, env=env, capture_output=True, text=True, check=True,
+            )
+
+            missing = subprocess.run([*cli, "context"], cwd=project, env=env, capture_output=True, text=True)
+            self.assertEqual(missing.returncode, 1, missing.stderr)
+            self.assertEqual(missing.stdout, "")
+            self.assertIn("No project context found", missing.stderr)
+
+            env["HAWKINS_CONTEXT_DIR"] = str(external)
+            found = subprocess.run(
+                [*cli, "context"], cwd=project, env=env, capture_output=True, text=True, check=True,
+            )
+            saved, = external.rglob(".hawkins.md")
+            self.assertEqual(Path(found.stdout.strip()), saved)
+
     def test_context_resolution_prefers_project_and_parent_before_external_fallback(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -18,11 +46,12 @@ class ContextTests(unittest.TestCase):
             project.mkdir(parents=True)
             external = root / "shared"
             external.mkdir()
-            (external / ".hawkins.md").write_text("external", encoding="utf-8")
-
             with patch.dict("os.environ", {"HAWKINS_CONTEXT_DIR": str(external)}):
+                destination = context_destination(project)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text("external", encoding="utf-8")
                 self.assertEqual(resolve_context(project).source, "external")
-                self.assertEqual(resolve_context(project).path, external / ".hawkins.md")
+                self.assertEqual(resolve_context(project).path, destination)
 
                 (root / ".hawkins.md").write_text("parent", encoding="utf-8")
                 self.assertEqual(resolve_context(project).path, root / ".hawkins.md")
@@ -33,10 +62,32 @@ class ContextTests(unittest.TestCase):
     def test_context_destination_supports_relative_external_directory(self):
         with TemporaryDirectory() as tmp:
             project = Path(tmp)
-            self.assertEqual(
-                context_destination(project, "..\\shared-context"),
-                project.parent / "shared-context" / ".hawkins.md",
-            )
+            external = project.parent / "shared-context"
+            destination = context_destination(project, Path("..") / "shared-context")
+            self.assertEqual(destination, context_destination(project, external))
+            self.assertTrue(destination.is_relative_to(external))
+            self.assertEqual(destination.name, ".hawkins.md")
+
+    def test_shared_directory_isolates_same_named_projects_and_ignores_flat_file(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            external = root / "contexts"
+            external.mkdir()
+            legacy = external / ".hawkins.md"
+            legacy.write_text("unassigned", encoding="utf-8")
+            projects = [root / owner / "app" for owner in ("one", "two")]
+            for project in projects:
+                project.mkdir(parents=True)
+                self.assertEqual(resolve_context(project, external).source, "missing")
+                destination = context_destination(project, external)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text(project.parent.name, encoding="utf-8")
+
+            for project in projects:
+                resolved = resolve_context(project, external)
+                self.assertEqual(resolved.source, "external")
+                self.assertEqual(resolved.path.read_text(encoding="utf-8"), project.parent.name)
+            self.assertEqual(legacy.read_text(encoding="utf-8"), "unassigned")
 
     def test_every_deferred_body_is_recoverable_from_the_referenced_file(self):
         parsed = parse_agents_md()

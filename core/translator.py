@@ -404,7 +404,7 @@ def translate_prompt(prompt: str, *, output_mode: str = "adaptive") -> Translati
     if selected_role:
         read_only = read_only or selected_role.read_only_default
     command = re.match(
-        r"^[/$]hawkins(?:\s*:\s*hawkins)?\s+(init|setup|teach|plan|spec|doctor|list\s+agents)(?:\s|$)",
+        r"^[/$]hawkins(?:\s*:\s*(?:hawkins|hopper))?\s+(init|setup|teach|plan|spec|doctor|list\s+agents)(?:\s|$)",
         cleaned, re.I,
     )
     category = _infer_category(cleaned, protocol_id, domain_scores, read_only)
@@ -417,7 +417,7 @@ def translate_prompt(prompt: str, *, output_mode: str = "adaptive") -> Translati
         if category != "project_setup":
             read_only = True
             protocol_id = "focused_delivery"
-    if selected_role:
+    if selected_role and not (selected_role is LEAD_SPEC and cleaned[selector.end():].strip()):
         crew_size = "solo"
         assignments = [RoleAssignment(
             role_id=selected_role.id,

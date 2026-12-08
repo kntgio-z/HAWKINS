@@ -11,6 +11,42 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class GlobalInstallTests(unittest.TestCase):
+    def test_upgrade_previews_backs_up_and_preserves_modified_files(self):
+        with TemporaryDirectory() as folder:
+            home = Path(folder)
+            targets = ("--target", "codex,claude")
+            installed = self.run_install(home, *targets, "--output-mode", "neutral", "--apply")
+            self.assertEqual(installed.returncode, 0, installed.stderr)
+            rel = Path(".agents/skills/hawkins/SKILL.md")
+            old = (home / rel).read_bytes()
+            doctor = self.run_install(home, *targets, "--doctor")
+            self.assertEqual(doctor.returncode, 0, doctor.stderr)
+            self.assertIn("current (different output mode)", doctor.stdout)
+            preview = self.run_install(home, *targets, "--upgrade")
+            self.assertEqual(preview.returncode, 0, preview.stderr)
+            self.assertEqual((home / rel).read_bytes(), old)
+            self.assertFalse(list(home.glob("hawkins-backup-*")))
+
+            edited = home / ".claude/skills/hawkins/reference/setup.md"
+            original = edited.read_bytes()
+            edited.write_bytes(original + b"local change")
+            refused = self.run_install(home, *targets, "--upgrade", "--apply")
+            self.assertEqual(refused.returncode, 2, refused.stderr)
+            self.assertEqual(edited.read_bytes(), original + b"local change")
+            self.assertEqual((home / rel).read_bytes(), old)
+            self.assertFalse(list(home.glob("hawkins-backup-*")))
+
+            edited.write_bytes(original)
+            upgraded = self.run_install(home, *targets, "--upgrade", "--apply")
+            self.assertEqual(upgraded.returncode, 0, upgraded.stderr)
+            backup, = home.glob("hawkins-backup-*")
+            self.assertEqual((backup / rel).read_bytes(), old)
+            self.assertNotEqual((home / rel).read_bytes(), old)
+            repeat = self.run_install(home, *targets, "--upgrade", "--apply")
+            self.assertEqual(repeat.returncode, 0, repeat.stderr)
+            self.assertIn("Created 0 files", repeat.stdout)
+            self.assertEqual(list(home.glob("hawkins-backup-*")), [backup])
+
     def run_install(self, home, *args, entry="setup_plugin.py"):
         return subprocess.run(
             [sys.executable, str(ROOT / entry), "--global", *args],

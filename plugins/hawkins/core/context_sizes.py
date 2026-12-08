@@ -14,7 +14,7 @@ GUIDES = {
     "opencode": "AGENTS.md",
     "windsurf": ".windsurf/rules/hawkins.md",
     "mcp": None,
-    "antigravity": "rules/AGENTS.md",
+    "antigravity": ".agents/rules/AGENTS.md",
 }
 
 

@@ -68,7 +68,7 @@ Setup shows detected settings, asks up to four short questions, previews files, 
 
 Commit the generated instructions and `.hawkins.md` to share them with teammates. Keep the workflow database local. Use `--roles-only` to preserve an existing root guide.
 
-If project context must stay outside the repository, set `HAWKINS_CONTEXT_DIR` or pass `--context-dir DIR` to `hawkins --init`; HAWKINS resolves project/parent `.hawkins.md` first and uses the external file only as a fallback.
+To keep context outside the repository, set `HAWKINS_CONTEXT_DIR` before setup. Each checkout gets its own file in that directory. If you use `hawkins --init --context-dir DIR` for a one-time setup, set `HAWKINS_CONTEXT_DIR` to the same directory in later sessions. Run `hawkins context` from the project root to print the active file’s path. A project or parent `.hawkins.md` takes precedence.
 
 See [setup and troubleshooting](SETUP.md) for all targets, presets, updates, and installation without the CLI.
 
@@ -86,7 +86,7 @@ Give HAWKINS an ordinary task; you do not need to learn the role names or protoc
 | `/hawkins:nancy write a regression test` | Request the QA specialist directly |
 | `/hawkins init` | Save or refresh optional project context |
 
-Select an agent with `$hawkins:<agent> <task>` or `/hawkins:<agent> <task>`, for example `$hawkins:nancy test webhook retries`. Valid IDs: `hopper`, `dustin`, `max`, `nancy`, `robin`, `mike`, `eleven`, `steve`. Before project `init`, the plugin exposes only the front-door `hawkins` skill and routes these suffixes as prompt text; after `init`, the selected harness receives project-scoped specialist agent profiles. The standalone skill follows the same shorthand behavior. With no trailing task, the selected role uses the current task.
+Select an agent with `$hawkins:<agent> <task>` or `/hawkins:<agent> <task>`, for example `$hawkins:nancy test webhook retries`. Valid IDs: `hopper`, `dustin`, `max`, `nancy`, `robin`, `mike`, `eleven`, `steve`. Before project `init`, the plugin exposes only the front-door `hawkins` skill and routes these suffixes as prompt text; project `init` installs the `hopper` coordinator skill and seven specialist skills for each skill target, plus native agent profiles on supported hosts. The standalone skill follows the same shorthand behavior. With no trailing task, the selected role uses the current task.
 
 Use `$hawkins` instead of `/hawkins` in Codex. `adaptive` voice uses plain engineering titles unless you use character names; `neutral` always uses plain titles, and `themed` allows concise character labels. Configure it with `--output-mode` during project installation.
 
@@ -199,7 +199,7 @@ flowchart LR
 | `opencode`          | `AGENTS.md`, `.opencode/agents/*.md`, `.opencode/skills/hawkins/*`                                              |
 | `windsurf`          | `.windsurf/rules/hawkins.md`, `.windsurf/skills/hawkins/*`                                                      |
 | `mcp`               | `.hawkins/mcp_server.py`, `.hawkins/mcp-config.example.json`                                                  |
-| `antigravity`       | `agents/*.md`, `rules/AGENTS.md`, `.agent/skills/hawkins/*`                                                     |
+| `antigravity`       | `.agents/agents/*.md`, `.agents/rules/AGENTS.md`, `.agents/skills/*/SKILL.md` |
 
 The [context measurements](docs/context-size.md) list guide sizes and explain how each adapter makes the full specialist instructions available.
 
@@ -246,7 +246,7 @@ Exposed tools:
 
 After the [quick install](#quick-install) with the universal or MCP target, run the workflow CLI from the project root. With another target, substitute the absolute path to the checkout's `workflow.py`. The [architecture](#how-it-works) describes routing. The local CLI persists phase outputs, evidence, failures and the handoff ledger in `.hawkins-workflow.sqlite3`. Keep this file local. Instruction-only hosts use the same fields in a written handoff and disclose that persistence and automatic gates are unavailable; host permissions remain controlled by the active harness.
 
-Try this in a disposable workspace containing the universal bundle and a `result.txt` file whose exact contents are the two bytes `42`. Each invocation resumes the same task.
+Try this in a disposable workspace containing the universal bundle and a `result.txt` file whose exact contents are the two bytes `42`. Each invocation resumes the same task. If Linux provides only `python3`, activate a Python virtual environment first, or use `python3` throughout, including after the check command's `--`.
 
 ```sh
 python .hawkins/workflow.py sample start --goal "Verify the saved result" --host universal

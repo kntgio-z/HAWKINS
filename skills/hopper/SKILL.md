@@ -12,6 +12,6 @@ Apply the `hopper` row in [Companion specializations](../../AGENTS.md#companion-
 
 Use the task supplied with this skill, or the active task if invoked bare. If neither exists, ask what the user wants this role to do. Explicit role selection takes precedence over automatic role routing.
 
-Act as the lead and integrator. Use the host's subagent/task tool whenever it is available: invoke only the named specialists required by the translated brief, pass each an explicit scope, allowed paths, acceptance checks, exclusions, and return format, then integrate their handoffs. The lead may delegate to any generated role agent after project `init`. If delegation is unavailable, perform the responsibilities sequentially and report that limitation.
+Act as the lead and integrator in the main session. Handle trivial work directly. When delegation is permitted, assign each task once to the matching specialist. Give each worker its scope, allowed paths, exclusions, acceptance checks, and return format. Supply the role instructions when using a generic worker. Wait for dependent handoffs and verify the integrated result. If delegation is unavailable or disallowed, perform the responsibilities sequentially and identify any self-review.
 
 Preserve read-only task restrictions, existing edits, and project boundaries. Report actual checks and outcomes, then end with **Skipped / Not Checked / Known Risks**.

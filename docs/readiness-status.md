@@ -10,7 +10,9 @@ December 6, 2026. Four of the five outstanding local tickets closed in this pass
 | PRD-016 · Benchmark fixture and protocol | Closed | Nine clean participant clones shared the same fixture and prompt. The scorer reproduced expected medians on synthetic records. The evaluator accepted all four positive controls and rejected all four negative controls. [Evaluator evidence and scoreboard](../benchmarks/results/v1.0.0.md) |
 | PRD-017 · Controlled benchmark sign-off | Open | No qualifying model runs were recorded. Each arm requires three fresh runs under matched conditions. Arm C requires active companion hooks, which were excluded from this task. |
 
-## Documentation and verification
+On December 8, PRD-017 preparation was verified using synthetic records. All nine controlled trials remain pending. The repository now distributes project files through the local installer. [Sign-off record](../benchmarks/results/v1.0.0.md)
+
+## December 6 documentation and verification
 
 The README now distinguishes generated profiles from checked-in marketplace shortcuts, describes installer conflict and legacy-upgrade behavior, and identifies which host checks require live verification. Unsupported CI and license badges were removed. The Antigravity manifest version now matches the canonical manifest. The prompt book identifies suggested teams as examples. Tests execute the five published routing examples and the complete workflow walkthrough, including comparison with the published Evidence Block.
 

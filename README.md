@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/hawkins-logo.png" alt="HAWKINS plugin logo" width="160">
+<img src="assets/hawkins-logo.png" alt="HAWKINS logo" width="160">
 
 # HAWKINS
 
@@ -10,7 +10,7 @@
 
 </div>
 
-An eight-role engineering workflow plugin for coding agents.
+An eight-role engineering workflow for coding agents.
 
 ## How it works
 
@@ -27,7 +27,7 @@ The installer generates project instructions and specialist profiles for the tar
 
 ## Using HAWKINS
 
-In a project with the generated guide, describe the outcome in ordinary language. For example, ask the agent to investigate stale search results, list the engineering roles, or use the backend specialist to trace an API error. In Codex the repository's marketplace entry provides the `$hawkins` shortcut. Use `$hawkins list agents` or `$hawkins use dustin` with the task. A generated `codex-marketplace` bundle also contains individual role shortcuts such as `$hawkins-dustin`.
+In a project with the generated guide, describe the outcome in ordinary language. For example, ask the agent to investigate stale search results, list the engineering roles, or use the backend specialist to trace an API error.
 
 The CLI and MCP return routing data. Their diagnostic output can include internal role and protocol identifiers in every voice mode. The voice setting governs the agent's intended user-facing prose.
 
@@ -107,13 +107,11 @@ flowchart LR
 
     MD["Project Guides<br/>universal · windsurf"]
     AGENTS["Generated Agent Profiles<br/>codex · claude · cursor · gemini · copilot · opencode · antigravity"]
-    CAT["Marketplace Catalog and Skills<br/>codex-marketplace"]
     MCP["MCP Stdio Server<br/>mcp (.hawkins/mcp_server.py)"]
 
     SRC --> BUILD
     BUILD --> MD
     BUILD --> AGENTS
-    BUILD --> CAT
     BUILD --> MCP
 
     classDef accent fill:#7f1d1d,stroke:#b91c1c,stroke-width:1.5px,color:#f4f4f5
@@ -127,17 +125,16 @@ flowchart LR
 
 | Target              | Main generated files                                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `universal`         | `AGENTS.md`, `.hawkins/plugin.json`                                                                           |
+| `universal`         | `AGENTS.md`, `.hawkins/workflow.json`                                                                           |
 | `codex`             | `AGENTS.md`, `.codex/agents/*.toml`                                                                           |
-| `claude`            | `CLAUDE.md`, `.claude/agents/*.md`, `.claude/skills/hawkins-middleman/SKILL.md`, `.claude-plugin/plugin.json` |
+| `claude`            | `CLAUDE.md`, `.claude/agents/*.md`, `.claude/skills/hawkins-middleman/SKILL.md` |
 | `cursor`            | `.cursor/rules/hawkins-middleman.mdc`, `.cursor/rules/hawkins-specialists.mdc`, `.cursor/agents/*.md`         |
 | `gemini`            | `GEMINI.md`, `.gemini/agents/*.md`                                                                            |
 | `copilot`           | `.github/copilot-instructions.md`, `.github/agents/*.agent.md`                                                |
 | `opencode`          | `AGENTS.md`, `.opencode/agents/*.md`                                                                          |
 | `windsurf`          | `.windsurf/rules/hawkins.md`                                                                                  |
 | `mcp`               | `.hawkins/mcp_server.py`, `.hawkins/mcp-config.example.json`                                                  |
-| `antigravity`       | `.antigravity-plugin/plugin.json`, `agents/*.md`, `rules/AGENTS.md`                                           |
-| `codex-marketplace` | `.agents/plugins/marketplace.json`, `.codex-plugin/plugin.json`, logo and role skills |
+| `antigravity`       | `agents/*.md`, `rules/AGENTS.md`                                           |
 
 The [context measurements](docs/context-size.md) list guide sizes and explain how each adapter makes the full specialist instructions available.
 
@@ -164,7 +161,7 @@ python3 setup_plugin.py ~/projects/my-app --target all --output-mode neutral --a
 
 On Windows PowerShell, substitute `py -3` for `python3`.
 
-Marketplace role shortcuts use adaptive instructions. The standalone Antigravity lead profile uses the canonical lead instructions.
+The standalone Antigravity lead profile uses the canonical lead instructions.
 
 ### Setup health check
 
@@ -180,12 +177,6 @@ Exit code 1 indicates a failed check. An unavailable optional check is reported 
 python3 setup_hawkins.py ~/projects/my-app --upgrade
 python3 setup_hawkins.py ~/projects/my-app --upgrade --apply
 ```
-
-### Install this repository as a plugin
-
-**Codex.** The repository includes a local marketplace catalog at `.agents/plugins/marketplace.json`. To generate a separate marketplace directory with the lead and seven specialist shortcuts, use the installer with `--target codex-marketplace --apply` and select that directory in a host that supports local marketplace sources.
-
-**Claude Code and Antigravity.** Generate the project files with `--target claude --apply` or `--target antigravity --apply`. The Antigravity adapter writes the manifest, logo, `rules/AGENTS.md` and agent profiles together. The offline suite verifies generated files. Live client loading requires a separate check in the intended host.
 
 ### Existing instruction files
 

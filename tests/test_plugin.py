@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.adapters import SUPPORTED_TARGETS, parse_codex_toml, render_codex, render_codex_marketplace, render_targets
+from core.adapters import SUPPORTED_TARGETS, parse_codex_toml, render_codex, render_targets
 from core.schema import de_theme_text
 from core.translator import format_envelope_markdown, translate_prompt
 import mcp_server
@@ -170,15 +170,6 @@ class AdapterAndBundleTests(unittest.TestCase):
             rendered = render_targets([target], output_mode="adaptive")
             self.assertTrue(rendered, f"Target {target} produced no files")
 
-    def test_codex_marketplace_packages_selectable_role_skills(self):
-        rendered = render_codex_marketplace()
-        skills = [path for path in rendered if path.match("skills/hawkins-*/SKILL.md")]
-        self.assertEqual(len(skills), 8)
-        self.assertTrue(any(path.parts[1] == "hawkins-hopper" for path in skills))
-        for path in skills:
-            self.assertIn("name: " + path.parts[1], rendered[path])
-            self.assertIn("# HAWKINS:", rendered[path])
-
     def test_codex_profiles_match_checked_in_and_valid_toml(self):
         expected = render_codex(output_mode="adaptive", include_guide=False)
         self.assertEqual(len(expected), 7)
@@ -320,7 +311,7 @@ class InstallerTests(unittest.TestCase):
         self.run_cli("setup_plugin.py", "--target", "codex,claude,cursor,mcp", "--apply")
         self.assertTrue((self.project / "AGENTS.md").is_file())
         self.assertTrue((self.project / "CLAUDE.md").is_file())
-        self.assertTrue((self.project / ".claude-plugin/plugin.json").is_file())
+        self.assertFalse((self.project / ".claude-plugin/plugin.json").is_file())
         self.assertTrue((self.project / ".cursor/rules/hawkins-middleman.mdc").is_file())
         self.assertTrue((self.project / ".hawkins/mcp_server.py").is_file())
         self.assertEqual(len(list((self.project / ".codex/agents").glob("*.toml"))), 7)
@@ -329,12 +320,9 @@ class InstallerTests(unittest.TestCase):
         out = self.run_cli("setup_plugin.py", "--target", "codex,claude,cursor,mcp", "--apply")
         self.assertIn("Created 0 files", out)
 
-    def test_codex_marketplace_target_is_installable(self):
-        self.run_cli("setup_plugin.py", "--target", "codex-marketplace", "--apply")
-        self.assertTrue((self.project / ".codex-plugin/plugin.json").is_file())
-        self.assertTrue((self.project / "skills/hawkins/SKILL.md").is_file())
-        self.assertTrue((self.project / "skills/hawkins-hopper/SKILL.md").is_file())
-        self.assertEqual(len(list((self.project / "skills").glob("hawkins-*/SKILL.md"))), 8)
+    def test_removed_marketplace_target_rejects_apply_before_writes(self):
+        self.run_cli("setup_plugin.py", "--target", "codex-marketplace", "--apply", ok=False)
+        self.assertEqual(list(self.project.iterdir()), [])
 
     def test_backwards_compatible_setup_hawkins_wrapper(self):
         self.run_cli("setup_hawkins.py", "--apply")

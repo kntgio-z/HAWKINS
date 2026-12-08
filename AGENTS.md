@@ -1,4 +1,4 @@
-# HAWKINS · Agent-Agnostic Engineering Team Plugin
+# HAWKINS · Agent-Agnostic Engineering Team Workflow
 
 ## Calls
 

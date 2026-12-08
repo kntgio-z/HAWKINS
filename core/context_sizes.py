@@ -15,7 +15,6 @@ GUIDES = {
     "windsurf": ".windsurf/rules/hawkins.md",
     "mcp": None,
     "antigravity": "rules/AGENTS.md",
-    "codex-marketplace": None,
 }
 
 

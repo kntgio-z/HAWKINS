@@ -1,11 +1,10 @@
 {
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "schema_version": "1.0",
   "name": "hawkins",
   "version": "1.0.0",
   "agent_agnostic": true,
   "output_mode": "adaptive",
-  "description": "Agent-agnostic 8-role engineering team plugin with a zero-jargon prompt translator (middleman) optimized for ordinary prompts.",
+  "description": "Agent-agnostic 8-role engineering team workflow with a zero-jargon prompt translator (middleman) optimized for ordinary prompts.",
   "lead": {
     "id": "hopper",
     "character": "Jim Hopper",
@@ -195,8 +194,7 @@
     "opencode",
     "windsurf",
     "mcp",
-    "antigravity",
-    "codex-marketplace"
+    "antigravity"
   ],
   "middleman": {
     "entrypoint": "core/translator.py",
@@ -207,20 +205,6 @@
       "neutral",
       "themed"
     ]
-  },
-  "extensions": {
-    "com.openai": {
-      "interface": {
-        "displayName": "HAWKINS",
-        "shortDescription": "Engineering team workflows",
-        "longDescription": "Route engineering work to focused specialist instructions with practical guardrails and verification guidance.",
-        "developerName": "HAWKINS contributors",
-        "category": "Developer Tools",
-        "capabilities": [],
-        "logo": "./assets/hawkins-logo.png",
-        "composerIcon": "./assets/hawkins-logo.png"
-      }
-    }
   },
   "author": {
     "name": "HAWKINS contributors",

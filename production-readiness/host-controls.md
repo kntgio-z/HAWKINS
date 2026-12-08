@@ -13,8 +13,7 @@ The installer previews every target by default. Apply checks all planned paths f
 | opencode | Profiles deny external_directory. Planning and security also deny edit and write. | Planning and security deny bash and task delegation. Other roles inherit host policy. | Host approvals govern network and additional tools. Shell commands require their own containment. |
 | windsurf | Rule file. Host controls writes. | Host policy | Host approval |
 | mcp | The example registers the local stdio server when enabled by the operator. Client tools retain their own permissions. | The example starts Python. Host controls execution. | Client and process permissions |
-| antigravity | Plugin rules and agent instructions. Host controls writes. | Host policy | Host approval |
-| codex-marketplace (packaging helper) | Marketplace metadata and skills. Installing through a marketplace inherits the session sandbox. | Session command policy | Session network and approval policy |
+| antigravity | Project rules and agent instructions. Host controls writes. | Host policy | Host approval |
 
 The workspace workflow CLI runs with the invoking process's permissions. Run it from the intended project root with trusted local checks. The universal and MCP bundles include `.hawkins/workflow.py`. For another host, run the checkout's `workflow.py` from the target project. A host limited to instructions can use the written phases and disclose manual verification. It cannot enforce persistent phase gates by itself.
 

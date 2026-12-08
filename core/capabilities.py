@@ -10,7 +10,6 @@ import stat
 _LAYOUTS = {
     "universal": (".agents/skills",),
     "codex": (".agents/skills", ".codex/skills"),
-    "codex-marketplace": (".agents/skills", ".codex/skills"),
     "claude": (".claude/skills",),
     "cursor": (".cursor/skills", ".agents/skills"),
     "gemini": (".gemini/skills", ".agents/skills"),
@@ -51,7 +50,7 @@ def probe(root: Path, host: str) -> dict:
         known_layout = bool(layouts)
     except RuntimeError:
         known_layout = False
-    if host in ("codex", "codex-marketplace") and os.environ.get("CODEX_HOME"):
+    if host == "codex" and os.environ.get("CODEX_HOME"):
         directories.append(Path(os.environ["CODEX_HOME"]) / "skills")
     if os.environ.get("HAWKINS_SKILLS_DIR"):
         directories.append(Path(os.environ["HAWKINS_SKILLS_DIR"]))

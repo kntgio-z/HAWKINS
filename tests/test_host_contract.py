@@ -18,7 +18,7 @@ from core.schema import ROOT, SPECIALISTS
 
 class HostContractTests(unittest.TestCase):
     def test_bad_metadata_aborts_apply_before_writes(self):
-        source = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
+        source = json.loads((ROOT / "workflow.json").read_text(encoding="utf-8"))
         with TemporaryDirectory() as fixture:
             folder = Path(fixture)
             project = folder / "project"
@@ -28,36 +28,30 @@ class HostContractTests(unittest.TestCase):
                 with self.subTest(field=field):
                     manifest = deepcopy(source)
                     manifest[field] = invalid
-                    (folder / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
+                    (folder / "workflow.json").write_text(json.dumps(manifest), encoding="utf-8")
                     errors = io.StringIO()
                     with patch.object(adapters, "ROOT", folder), redirect_stderr(errors):
                         with self.assertRaises(SystemExit):
                             setup_plugin.main([str(project), "--target", "codex", "--apply"])
-                    self.assertIn("plugin.json", errors.getvalue())
+                    self.assertIn("workflow.json", errors.getvalue())
                     self.assertEqual(list(project.iterdir()), [])
 
     def test_host_identity_and_referenced_files(self):
         canonical = adapters.load_manifest()
-        rendered = adapters.render_targets(["all", "codex-marketplace"])
-        for name in (".claude-plugin", ".codex-plugin", ".antigravity-plugin", ".hawkins"):
-            manifest = json.loads(rendered[Path(name) / "plugin.json"])
-            for key in ("name", "version"):
-                self.assertEqual(manifest[key], canonical[key])
-            if name != ".hawkins":
-                disk = json.loads((ROOT / name / "plugin.json").read_text(encoding="utf-8"))
-                self.assertEqual(disk, manifest)
-            for key in ("agents", "skills"):
-                if key in manifest:
-                    self.assertTrue(any(Path(manifest[key]) in path.parents for path in rendered))
         for target in ("universal", "mcp"):
             files = adapters.render_targets([target])
-            installed = json.loads(files[Path(".hawkins/plugin.json")])
+            installed = json.loads(files[Path(".hawkins/workflow.json")])
             self.assertEqual(installed, canonical)
             for key in ("entrypoint", "mcp_server"):
                 self.assertIn(Path(".hawkins") / installed["middleman"][key], files)
-            icon = installed["extensions"]["com.openai"]["interface"]["logo"]
-            self.assertIn(Path(".hawkins") / icon, files)
-        self.assertIn(Path("assets/hawkins-logo.png"), rendered)
+
+    def test_checkout_and_all_targets_have_no_plugin_entrypoints(self):
+        rendered = adapters.render_targets(["all"])
+        for name in ("plugin.json", ".agents/plugins/marketplace.json", ".codex-plugin/plugin.json",
+                     ".claude-plugin/plugin.json", ".antigravity-plugin/plugin.json"):
+            with self.subTest(name=name):
+                self.assertFalse((ROOT / name).exists())
+                self.assertNotIn(Path(name), rendered)
 
     def test_generated_read_only_controls(self):
         rendered = adapters.render_targets(["codex", "claude", "opencode"])

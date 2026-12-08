@@ -1,4 +1,4 @@
-"""Install the agent-agnostic HAWKINS plugin into an existing project.
+"""Install the agent-agnostic HAWKINS workflow into an existing project.
 
 Python 3.10+, standard library only. Preview-only by default; pass --apply to write.
 """
@@ -195,7 +195,7 @@ def _install(argv: list[str] | None, default_target: str) -> int:
             include_guide=not args.roles_only,
         )
     except (ValueError, OSError) as exc:
-        parser.error(f"Cannot render plugin: {exc}")
+        parser.error(f"Cannot render project files: {exc}")
 
     pending: list[tuple[Path, str | bytes]] = []
     conflicts: list[Path] = []

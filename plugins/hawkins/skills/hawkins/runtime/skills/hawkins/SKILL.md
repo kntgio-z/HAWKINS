@@ -16,7 +16,7 @@ Read the project's existing instructions and resolve `.hawkins.md` before planni
 
 A missing `.hawkins.md` is not a setup gate. Inspect the repository and proceed with the task using the installed voice policy (default `adaptive`). Ask only if missing information materially affects that task. Do not create project configuration or install profiles merely because this skill is installed globally. `HAWKINS_CONTEXT_DIR` is an optional external context directory; it is never a reason to copy context into the project.
 
-For an explicit `$hawkins init`, `/hawkins init`, `setup`, or `teach` request, read [reference/setup.md](reference/setup.md), ask whether setup belongs in the current app/project or outside it as a user-level install, run the same four-question Q&A in the invoking harness's native chat interface when available, and delegate the selected scope and completed answers to the existing CLI/setup engine. Do not manually emulate CLI writes in the prompt or silently skip an unanswered setup question. `list agents` and `doctor` do not require setup.
+For an explicit `$hawkins init`, `/hawkins init`, `setup`, or `teach` request, read [reference/setup.md](reference/setup.md), ask whether setup belongs in the current app/project or outside it as a user-level install, and require the same four-question Q&A through the invoking harness's built-in structured interface. If that interface is unavailable, stop and report the unsupported harness; do not fall back to ordinary chat or silently skip an unanswered setup question. Delegate the selected scope and completed answers to the existing CLI/setup engine. `list agents` and `doctor` do not require setup.
 
 ### Delegation
 

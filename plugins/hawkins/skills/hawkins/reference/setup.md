@@ -21,16 +21,16 @@ Resolve context before reading it: prefer `.hawkins.md` in the project or a near
 
 ## Harness-native Q&A
 
-Run this questionnaire in the harness conversation that invoked `init`, so the user gets that harness's normal chat/prompt experience. Preserve the same four setup questions and answers across harnesses; do not replace them with a silent default or a second competing questionnaire.
+Initialization requires a structured, built-in Q&A interface whenever the harness provides one. Present the questionnaire through that interface, not as ordinary free-form chat, and do not continue until the required answers have been submitted. Preserve the same four setup questions and answers across harnesses; do not replace them with silent defaults or a second competing questionnaire.
 
 | Harness | Init interface |
 | --- | --- |
-| Codex | Use the `$hawkins init` conversation/onboarding skill, then invoke the bundled CLI after answers are complete. |
-| Claude Code | Use the `/hawkins init` conversation, then invoke the bundled CLI after answers are complete. |
-| Cursor, Gemini CLI, GitHub Copilot, OpenCode, Windsurf, Antigravity | Use the harness chat prompt for `/hawkins init` (or the equivalent installed skill entry), then invoke the bundled CLI after answers are complete. |
-| Universal or MCP-only setup | Use the current chat prompt; generate the universal/MCP files only when selected. |
+| Codex | Use Codex's built-in structured Q&A interface for `$hawkins init`, then invoke the bundled CLI after answers are complete. |
+| Claude Code | Use Claude Code's built-in structured Q&A interface for `/hawkins init`, then invoke the bundled CLI after answers are complete. |
+| Cursor, Gemini CLI, GitHub Copilot, OpenCode, Windsurf, Antigravity | Use the harness's built-in structured Q&A interface for `/hawkins init` (or its equivalent installed skill entry), then invoke the bundled CLI after answers are complete. |
+| Universal or MCP-only setup | Use the available built-in structured Q&A interface; generate the universal/MCP files only when selected. |
 
-If a harness has no native interactive prompt or cannot run the CLI, collect the same answers in chat and report the exact fallback command or missing installer access. The four questions are: selected harnesses; project purpose and users; project-specific constraints or protected areas; and verification commands. `output_mode` and workflow/MCP inclusion are configuration answers, not reasons to omit any of those questions.
+If a harness does not expose a built-in structured Q&A interface, stop setup and report that the harness is unsupported for interactive initialization. Do not fall back to ordinary chat, silent defaults, or a hand-written questionnaire. If the interface is available but the CLI cannot run, collect the answers through that interface and report the exact missing installer access. The four questions are: selected harnesses; project purpose and users; project-specific constraints or protected areas; and verification commands. `output_mode` and workflow/MCP inclusion are configuration answers, not reasons to omit any of those questions.
 
 ## Ask only about material gaps
 

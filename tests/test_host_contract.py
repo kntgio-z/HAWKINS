@@ -54,10 +54,12 @@ class HostContractTests(unittest.TestCase):
 
     def test_plugin_catalogs_discover_all_role_skills(self):
         expected = {"hawkins", "hopper", *SPECIALISTS}
+        catalog = json.loads((ROOT / ".agents/plugins/marketplace.json").read_text(encoding="utf-8"))
+        bundle = ROOT / catalog["plugins"][0]["source"]["path"]
         for host in ("codex", "claude"):
-            manifest = json.loads((ROOT / f".{host}-plugin/plugin.json").read_text(encoding="utf-8"))
+            manifest = json.loads((bundle / f".{host}-plugin/plugin.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["name"], "hawkins")
-            skill_root = ROOT / manifest["skills"]
+            skill_root = bundle / manifest["skills"]
             skills = list(skill_root.glob("*/SKILL.md"))
             self.assertEqual({path.parent.name for path in skills}, expected)
             for path in skills:
@@ -66,15 +68,15 @@ class HostContractTests(unittest.TestCase):
                 self.assertIn("description:", body)
                 if path.parent.name != "hawkins":
                     self.assertIn("../../AGENTS.md", body)
-                    self.assertEqual((path.parent / "../../AGENTS.md").resolve(), ROOT / "AGENTS.md")
+                    self.assertEqual((path.parent / "../../AGENTS.md").resolve(), bundle / "AGENTS.md")
         catalog = json.loads((ROOT / ".agents/plugins/marketplace.json").read_text(encoding="utf-8"))
         entry = catalog["plugins"][0]
         self.assertEqual(catalog["name"], "hawkins")
         self.assertEqual(entry["name"], "hawkins")
-        self.assertEqual(entry["source"], {"source": "local", "path": "./"})
+        self.assertEqual(entry["source"], {"source": "local", "path": "./plugins/hawkins"})
         self.assertTrue((ROOT / entry["source"]["path"] / ".codex-plugin/plugin.json").is_file())
         claude = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
-        self.assertEqual(claude["plugins"][0]["source"], "./")
+        self.assertEqual(claude["plugins"][0]["source"], "./plugins/hawkins")
         self.assertEqual(claude["plugins"][0]["name"], "hawkins")
 
     def test_generated_read_only_controls(self):

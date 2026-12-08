@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "hawkins",
-      "source": "./",
+      "source": "./plugins/hawkins",
       "description": "Engineering workflow with a lead and seven specialist skills."
     }
   ]

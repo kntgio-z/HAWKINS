@@ -40,6 +40,11 @@ class SetupQuestion:
 
 SETUP_QUESTIONS: tuple[SetupQuestion, ...] = (
     SetupQuestion(
+        key="targets",
+        prompt="Which agent harness(es) do you use here? (comma-separated)",
+        hint=f"Options: {', '.join(SUPPORTED_TARGETS)}, all. Press Enter to keep the detected selection.",
+    ),
+    SetupQuestion(
         key="project_summary",
         prompt="What does this project do and who is it for? (1-2 sentences)",
         hint="Press Enter to keep the detected workspace description.",
@@ -240,13 +245,19 @@ def run_interactive_qa(
     output_fn("Press Enter to accept the bracketed default for any question.")
 
     for q in SETUP_QUESTIONS:
+        if q.key == "targets" and targets is not None:
+            continue
         if q.key == "verification" and inspection["suggested_commands"]:
             continue
         current = answers[q.key]
         output_fn(f"\n{q.prompt}")
         output_fn(f"  {q.hint}")
-        raw = input_fn(f"  [{current}] > ").strip()
-        if raw:
+        display = ",".join(current) if q.key == "targets" else current
+        raw = input_fn(f"  [{display}] > ").strip()
+        if q.key == "targets":
+            answers["targets"] = _normalize_targets(raw, current)
+            answers["include_workflow"] = any(t in {"universal", "mcp", "all"} for t in answers["targets"])
+        elif raw:
             answers[q.key] = f"{current} {raw}" if q.key == "boundaries" else raw
 
     return answers

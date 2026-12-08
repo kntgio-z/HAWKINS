@@ -26,6 +26,8 @@ codex plugin add hawkins@hawkins
 
 Reload Codex, then select a HAWKINS entry in the skill picker: `$hawkins:hawkins` for the workflow, or `$hawkins:nancy`, `$hawkins:dustin`, etc. Each role is an actual `skills/<role>/SKILL.md` in the plugin. Claude Code uses `/hawkins:nancy`; see [plugin setup](SETUP.md#plugin-installation-separate-picker-entries).
 
+Both marketplace catalogs install only `plugins/hawkins/`: the skill instructions, their references, and plugin manifests. Application code, tests, benchmarks, and local files are excluded from this package.
+
 The host manages the installed location/cache. Do not copy files into its cache manually. Plugin use does not require project initialization or Python; Python 3.10+ is needed only for the optional installer and workflow CLI.
 
 ### Standalone CLI and project instructions
@@ -60,7 +62,7 @@ cd path/to/my-app
 hawkins --init --target codex
 ```
 
-Setup shows detected settings, asks up to three context questions, previews files, and asks to apply. It asks about purpose/users, special constraints, and verification commands only when none were detected. Voice defaults to `adaptive`; choose tools with `--target` instead of answering configuration questions.
+Setup shows detected settings, asks up to four short questions, previews files, and asks to apply. It offers harness options with detected tools preselected, then asks about purpose/users, special constraints, and verification commands only when none were detected. Passing `--target` skips the harness question. Voice defaults to `adaptive`.
 
 Commit the generated instructions and `.hawkins.md` to share them with teammates. Keep the workflow database local. Use `--roles-only` to preserve an existing root guide.
 

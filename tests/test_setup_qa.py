@@ -88,20 +88,35 @@ class SetupQATests(unittest.TestCase):
             md_universal = render_hawkins_md({"targets": ["universal"], "include_workflow": False})
             self.assertIn("Local workflow & MCP:** enabled", md_universal)
 
-    def test_empty_project_asks_only_three_questions_and_keeps_safeguards(self):
+    def test_empty_project_asks_only_four_questions_and_keeps_safeguards(self):
         with TemporaryDirectory() as tmp:
             prompts = []
-            responses = iter(["", "", "python -m unittest"])
+            responses = iter(["", "", "", "python -m unittest"])
             def answer(prompt):
                 prompts.append(prompt)
                 return next(responses)
             answers = run_interactive_qa(Path(tmp), input_fn=answer, output_fn=lambda _: None)
-            self.assertEqual(len(prompts), 3)
+            self.assertEqual(len(prompts), 4)
             self.assertEqual(answers["targets"], ["universal"])
             self.assertEqual(answers["output_mode"], "adaptive")
             self.assertEqual(answers["verification"], "python -m unittest")
             self.assertIn("authorization checks", answers["invariants"])
             self.assertIn("explicit approval", answers["boundaries"])
+
+    def test_interactive_harness_selection_overrides_detection(self):
+        with TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            (project / ".claude").mkdir()
+            for selection in ("codex,cursor", "all"):
+                with self.subTest(selection=selection):
+                    responses = iter([selection, "", "", ""])
+                    printed = []
+                    answers = run_interactive_qa(project, input_fn=lambda _: next(responses), output_fn=printed.append)
+                    self.assertEqual(answers["targets"], selection.split(","))
+                    self.assertEqual(answers["include_workflow"], selection == "all")
+                    self.assertIn("Options: universal, codex, claude", "\n".join(printed))
+            with self.assertRaisesRegex(ValueError, "Unknown target"):
+                run_interactive_qa(project, input_fn=lambda _: "invalid-host", output_fn=lambda _: None)
 
     def test_cli_init_preview_apply_idempotent_and_conflict(self):
         with TemporaryDirectory() as tmp:
@@ -403,6 +418,7 @@ class SetupQATests(unittest.TestCase):
             self.assertFalse((project / ".hawkins.md").exists())
 
             qa_and_abort = "\n".join([
+                "",
                 "Frontend workspace.",
                 "Keep keyboard nav working; no prod deploys.",
                 "npm test",
@@ -420,6 +436,7 @@ class SetupQATests(unittest.TestCase):
             self.assertFalse((project / ".hawkins.md").exists())
 
             qa_and_confirm = "\n".join([
+                "",
                 "Frontend workspace.",
                 "Keep keyboard nav working; no prod deploys.",
                 "npm test",
@@ -442,6 +459,7 @@ class SetupQATests(unittest.TestCase):
                 [sys.executable, str(ROOT / "hawkins_cli.py"), "init"],
                 cwd=project,
                 input="\n".join([
+                    "",
                     "Frontend workspace.",
                     "Keep keyboard nav working; no prod deploys.",
                     "npm test",

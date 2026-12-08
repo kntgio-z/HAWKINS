@@ -21,7 +21,20 @@ In Claude Code, run these as two separate prompts, using your checkout path:
 
 Then use `/hawkins:hawkins` or `/hawkins:<agent>`. No project setup questionnaire is required. Optional `/hawkins:hawkins init` saves project context.
 
-The plugin manifests point at `skills/`; each agent lives in `skills/<agent>/SKILL.md` and reads the canonical role instructions in the packaged `AGENTS.md`. The coding tool manages cache paths and plugin namespaces. Do not manually edit its cache. This follows the [OpenAI plugin packaging format](https://developers.openai.com/plugins/build/plugins).
+Both catalogs select `plugins/hawkins/`, rather than the repository root. Its manifests point at `skills/`; each agent lives in `skills/<agent>/SKILL.md` and reads the canonical role instructions in the packaged `AGENTS.md`. The coding tool manages cache paths and plugin namespaces. Do not manually edit its cache. This follows the [OpenAI plugin packaging format](https://developers.openai.com/plugins/build/plugins).
+
+### Maintaining the plugin bundle
+
+The checked-in `plugins/hawkins/` package contains only the two host manifests, `AGENTS.md`, nine skill entrypoints, and the setup reference. It excludes the Python CLI/runtime, tests, benchmarks, development assets, Git data, and local workflow state. A host may separately cache a marketplace checkout; that is distinct from the plugin package selected by the catalog.
+
+After changing canonical instructions in root `AGENTS.md` or `skills/`, regenerate and check the bundle before distributing it:
+
+```sh
+python scripts/build_plugin.py
+python scripts/build_plugin.py --check
+```
+
+The builder copies an explicit list of required files. The check rejects stale, missing, or unexpected package files. Keep host manifest metadata in `plugins/hawkins/`; edit instruction sources at the repository root, not their generated copies.
 
 ## Standalone CLI installation
 
@@ -65,13 +78,14 @@ cd path/to/my-app
 hawkins --init --target codex
 ```
 
-Setup detects the stack and likely checks, asks up to three questions, shows the file plan, and asks to apply:
+Setup detects the stack and likely checks, asks up to four questions, shows the file plan, and asks to apply:
 
-1. What does the project do, and who uses it?
-2. What project-specific constraints or protected areas should be preserved?
-3. Which verification commands should be used? Asked only when none were detected.
+1. Which agent harnesses do you use? Choose one or more from the displayed options; detected tools are the default. Skipped when `--target` is supplied.
+2. What does the project do, and who uses it?
+3. What project-specific constraints or protected areas should be preserved?
+4. Which verification commands should be used? Asked only when none were detected.
 
-Press Enter to accept defaults. Tool selection comes from `--target` or repository detection (`universal` if none is detected). Voice defaults to `adaptive`. Standard safeguards remain in place even when you leave constraints blank.
+Press Enter to accept defaults. Harness options include every supported target listed below. Press Enter to keep repository detection (`universal` if none is detected), or pass `--target` to skip that question. Voice defaults to `adaptive`. Standard safeguards remain in place even when you leave constraints blank.
 
 The CLI scans manifests and context filenames; an agent can read the actual documentation to avoid asking questions it already answers. Detected test commands are suggestions, so review them before relying on them.
 

@@ -8,7 +8,7 @@
       "name": "hawkins",
       "source": {
         "source": "local",
-        "path": "./"
+        "path": "./plugins/hawkins"
       },
       "policy": {
         "installation": "AVAILABLE",

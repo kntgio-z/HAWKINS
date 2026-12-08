@@ -8,11 +8,12 @@ Read existing project instructions and `.hawkins.md`, then relevant README, PROD
 
 ## Ask only about material gaps
 
-Summarize what is known, then ask at most three short questions in one batch, omitting those already answered:
+Summarize what is known, then ask at most four short questions in one batch, omitting those already answered:
 
-1. What does this project do, and who uses it?
-2. What project-specific constraints or protected areas must be preserved?
-3. Which commands verify changes, if they cannot be found in the repository?
+1. Which agent harnesses should setup use? Offer `universal`, `codex`, `claude`, `cursor`, `gemini`, `copilot`, `opencode`, `windsurf`, `mcp`, `antigravity`, and `all`; allow multiple selections and preselect detected tools. Skip if the user already chose targets.
+2. What does this project do, and who uses it?
+3. What project-specific constraints or protected areas must be preserved?
+4. Which commands verify changes, if they cannot be found in the repository?
 
 Default to adaptive voice and existing tools. Do not ask about voice modes, role names, workflow engines, or MCP. Honor explicitly requested overrides. On refresh, preserve existing settings and ask only about meaningful changes. If nothing is missing, proceed without a questionnaire.
 

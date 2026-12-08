@@ -11,6 +11,9 @@
     "displayName": "HAWKINS",
     "shortDescription": "Eight engineering roles, individually selectable",
     "developerName": "HAWKINS contributors",
+    "logo": "./assets/hawkins-logo.png",
+    "logoDark": "./assets/hawkins-logo.png",
+    "composerIcon": "./assets/hawkins-logo.png",
     "category": "Productivity",
     "capabilities": [
       "Instructions"

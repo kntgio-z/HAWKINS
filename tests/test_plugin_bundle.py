@@ -1,4 +1,5 @@
 """The installed plugin contains only its declared instructions and metadata."""
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -24,7 +25,12 @@ class PluginBundleTests(unittest.TestCase):
         bundle = ROOT / "plugins/hawkins"
         files = {p.relative_to(bundle) for p in bundle.rglob("*") if p.is_file()}
         self.assertEqual(files, set(SOURCES + MANIFESTS))
-        self.assertEqual(len(files), 13)
+        self.assertEqual(len(files), 14)
+        interface = json.loads((bundle / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))["interface"]
+        for field in ("logo", "logoDark", "composerIcon"):
+            asset = (bundle / interface[field]).resolve()
+            self.assertTrue(asset.is_relative_to(bundle.resolve()))
+            self.assertEqual(asset.read_bytes(), (ROOT / "assets/hawkins-logo.png").read_bytes())
         for manifest in MANIFESTS:
             self.assertFalse((ROOT / manifest).exists())
         for role in ROLES:

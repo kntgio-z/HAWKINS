@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ROLES = ("hawkins", "hopper", "dustin", "max", "nancy", "robin", "mike", "eleven", "steve")
-SOURCES = (Path("AGENTS.md"), Path("skills/hawkins/reference/setup.md"),
+SOURCES = (Path("AGENTS.md"), Path("assets/hawkins-logo.png"), Path("skills/hawkins/reference/setup.md"),
            *(Path("skills") / role / "SKILL.md" for role in ROLES))
 MANIFESTS = (Path(".codex-plugin/plugin.json"), Path(".claude-plugin/plugin.json"))
 

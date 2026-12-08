@@ -2,7 +2,7 @@
 
 ## Plugin installation: separate picker entries
 
-Install one HAWKINS plugin with a separate selectable skill for each agent. Clone this checkout outside your application repository. These commands use the local checkout, including changes that have not been published yet.
+Install one HAWKINS plugin with a single front-door skill. Clone this checkout outside your application repository. These commands use the local checkout, including changes that have not been published yet.
 
 ```sh
 git clone https://github.com/kntgio-z/HAWKINS.git
@@ -10,7 +10,7 @@ codex plugin marketplace add ./HAWKINS
 codex plugin add hawkins@hawkins
 ```
 
-For an existing checkout, replace `./HAWKINS` with its absolute path. Reload Codex after installation. Use `$hawkins` for the main workflow or one of `$hawkins:hopper`, `$hawkins:dustin`, `$hawkins:max`, `$hawkins:nancy`, `$hawkins:robin`, `$hawkins:mike`, `$hawkins:eleven`, `$hawkins:steve`.
+For an existing checkout, replace `./HAWKINS` with its absolute path. Reload Codex after installation. Use `$hawkins` for the main workflow; before project `init`, use the `$hawkins:<agent>` shorthand through that front door. After `init`, the selected harness receives the specialist agent profiles.
 
 In Claude Code, run these as two separate prompts, using your checkout path:
 
@@ -19,7 +19,7 @@ In Claude Code, run these as two separate prompts, using your checkout path:
 /plugin install hawkins@hawkins
 ```
 
-Then use `/hawkins` or `/hawkins:<agent>`. No project setup questionnaire is required. The harness controls picker labels and may display a namespaced workflow entry; select that entry and pass your task or `init` if it does not recognize the short form.
+Then use `/hawkins` or `/hawkins:<agent>`. The harness controls picker labels and may display a namespaced workflow entry; select that entry and pass your task or `init` if it does not recognize the short form.
 
 ### Optional setup in agent chat
 
@@ -27,11 +27,11 @@ After installation, open your project and send `$hawkins init` (Codex) or `/hawk
 
 If you also want shared project guides or specialist profiles, request them explicitly or use the [project installer](#project-installation) below.
 
-Both catalogs select `plugins/hawkins/`, rather than the repository root. Its manifests point at `skills/`; each agent lives in `skills/<agent>/SKILL.md` and reads the canonical role instructions in the packaged `AGENTS.md`. The coding tool manages cache paths and plugin namespaces. Do not manually edit its cache. This follows the [OpenAI plugin packaging format](https://developers.openai.com/plugins/build/plugins).
+Both catalogs select `plugins/hawkins/`, rather than the repository root. Its manifests point at `skills/`, which contains only the front-door `hawkins` skill. The coding tool manages cache paths and plugin namespaces. Do not manually edit its cache. After init, the selected harness receives project-scoped role agents and instructions. This follows the [OpenAI plugin packaging format](https://developers.openai.com/plugins/build/plugins).
 
 ### Maintaining the plugin bundle
 
-The checked-in `plugins/hawkins/` package contains the two host manifests, `AGENTS.md`, nine skill entrypoints, the setup reference, and a self-contained runtime under `skills/hawkins/runtime/`. It excludes tests, benchmarks, development assets, Git data, and local workflow state. The runtime lets agent chat perform CLI-equivalent setup even when no `hawkins` executable is installed.
+The checked-in `plugins/hawkins/` package contains the two host manifests, `AGENTS.md`, the single front-door skill, the setup reference, and a self-contained runtime under `skills/hawkins/runtime/`. It excludes tests, benchmarks, development assets, Git data, and local workflow state. The runtime lets agent chat perform CLI-equivalent setup even when no `hawkins` executable is installed.
 
 After changing canonical instructions in root `AGENTS.md` or `skills/`, regenerate and check the bundle before distributing it:
 
@@ -96,6 +96,8 @@ Press Enter to accept defaults. Harness options include every supported target l
 The CLI scans manifests and context filenames; an agent can read the actual documentation to avoid asking questions it already answers. Detected test commands are suggestions, so review them before relying on them.
 
 Commit `.hawkins.md` and generated guides/profiles if the team should share them. Keep `.hawkins-workflow.sqlite3` local. Installing the skill globally does not require project files; explicitly invoking `/hawkins init` asks for the desired scope and runs the same setup engine.
+
+For private or centrally managed context, use `HAWKINS_CONTEXT_DIR` or `hawkins --init --context-dir DIR`. The external `.hawkins.md` is written outside the app and is used only when no project or parent-workspace context exists.
 
 ## Useful commands
 

@@ -8,15 +8,19 @@ argument-hint: "[init|setup|teach · build|debug|review|plan|incident|experiment
 
 Use `$hawkins` / `/hawkins` for the main workflow, including `$hawkins init` / `/hawkins init` for optional setup directly in the agent or harness chat. A host may display the plugin entry with a namespace; treat that entry as the same base workflow, not as an agent ID.
 
-Use this skill whenever the user invokes `/hawkins`, `$hawkins`, `/hawkins:<agent>`, `$hawkins:<agent>`, or asks to run the HAWKINS engineering workflow.
+Use this skill whenever the user invokes `/hawkins`, `$hawkins`, `/hawkins:<agent>`, `$hawkins:<agent>`, or asks to run the HAWKINS engineering workflow. The installed plugin intentionally exposes only this front-door skill; role skills and harness-native agents are project-scoped outputs created after `init`.
 
 ## 1. Load context; setup is optional
 
-Read the project's existing instructions and `.hawkins.md` if present. Load its output voice, invariants, verification commands, and protected boundaries. If the installed skill includes `reference/AGENTS.md`, read it for the full role definitions and workflow; in a plugin checkout, read `../../AGENTS.md` instead when that file is present; project-specific instructions and the user's task still determine scope.
+Read the project's existing instructions and resolve `.hawkins.md` before planning: prefer the project (or nearest parent workspace) copy, then use `HAWKINS_CONTEXT_DIR/.hawkins.md` when configured. Load its output voice, invariants, verification commands, and protected boundaries, and report which context source was used. If the installed skill includes `reference/AGENTS.md`, read it for the full role definitions and workflow; in a plugin checkout, read `../../AGENTS.md` instead when that file is present; project-specific instructions and the user's task still determine scope.
 
-A missing `.hawkins.md` is not a setup gate. Inspect the repository and proceed with the task using the installed voice policy (default `adaptive`). Ask only if missing information materially affects that task. Do not create project configuration or install profiles merely because this skill is installed globally.
+A missing `.hawkins.md` is not a setup gate. Inspect the repository and proceed with the task using the installed voice policy (default `adaptive`). Ask only if missing information materially affects that task. Do not create project configuration or install profiles merely because this skill is installed globally. `HAWKINS_CONTEXT_DIR` is an optional external context directory; it is never a reason to copy context into the project.
 
-For an explicit `$hawkins init`, `/hawkins init`, `setup`, or `teach` request, read [reference/setup.md](reference/setup.md), ask whether setup belongs in the current app/project or outside it as a user-level install, and delegate the selected scope to the existing CLI/setup engine. Do not manually emulate CLI writes in the prompt. `list agents` and `doctor` do not require setup.
+For an explicit `$hawkins init`, `/hawkins init`, `setup`, or `teach` request, read [reference/setup.md](reference/setup.md), ask whether setup belongs in the current app/project or outside it as a user-level install, run the same four-question Q&A in the invoking harness's native chat interface when available, and delegate the selected scope and completed answers to the existing CLI/setup engine. Do not manually emulate CLI writes in the prompt or silently skip an unanswered setup question. `list agents` and `doctor` do not require setup.
+
+### Delegation
+
+The front-door skill is the coordinator. For any non-trivial task, use the host's subagent/task tool to invoke `hopper` first with the translated brief. `hopper` may then invoke the named specialist agents in the envelope, in dependency order, and must integrate their handoffs before replying. If the host does not expose subagents, perform the same assignments sequentially and say that delegation was unavailable. Never silently do specialist work in the coordinator when a matching agent is available.
 
 ## 2. Subcommands and Routing
 
@@ -24,7 +28,7 @@ Respect the `Output voice` configured in `.hawkins.md` (default `adaptive`: keep
 
 ### Agent shorthands
 
-Parse an explicit role suffix before automatic task routing. Both `$hawkins:<agent> <task>` and `/hawkins:<agent> <task>` select the named role. Accept uppercase/lowercase names and the spaced forms `$hawkins :<agent>` and `/hawkins :<agent>` too. The plugin also supplies each role as its own `skills/<agent>/SKILL.md`, exposed under the `hawkins` namespace. These text shorthands remain available in standalone installations.
+Parse an explicit role suffix before automatic task routing. Both `$hawkins:<agent> <task>` and `/hawkins:<agent> <task>` select the named role. Accept uppercase/lowercase names and the spaced forms `$hawkins :<agent>` and `/hawkins :<agent>` too. After project `init`, the selected harness receives role-specific agent profiles. Before `init`, use the front-door skill and its text shorthands; role entries are not auto-installed by the plugin.
 
 | Agent ID | Responsibility |
 | --- | --- |

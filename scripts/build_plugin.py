@@ -6,16 +6,15 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ROLES = ("hawkins", "hopper", "dustin", "max", "nancy", "robin", "mike", "eleven", "steve")
-SOURCES = (Path("AGENTS.md"), Path("assets/hawkins-logo.png"), Path("skills/hawkins/reference/setup.md"),
-           *(Path("skills") / role / "SKILL.md" for role in ROLES))
+SOURCES = (Path("AGENTS.md"), Path("assets/hawkins-logo.png"), Path("skills/hawkins/SKILL.md"),
+           Path("skills/hawkins/reference/setup.md"))
 RUNTIME_SOURCES = (
     Path("AGENTS.md"), Path("workflow.json"), Path("workflow.py"), Path("hawkins_cli.py"),
     Path("setup_plugin.py"), Path("mcp_server.py"), Path("skills/hawkins/SKILL.md"),
     Path("skills/hawkins/reference/setup.md"),
     *(Path("core") / name for name in (
         "__init__.py", "adapters.py", "capabilities.py", "context_sizes.py",
-        "evidence.py", "redaction.py", "schema.py", "setup_qa.py", "translator.py",
+        "context.py", "evidence.py", "redaction.py", "schema.py", "setup_qa.py", "translator.py",
     )),
 )
 RUNTIME_ROOT = Path("skills/hawkins/runtime")

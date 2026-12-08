@@ -7,6 +7,7 @@
   },
   "repository": "https://github.com/kntgio-z/HAWKINS",
   "skills": "./skills/",
+  "onboardingSkill": "./skills/hawkins/SKILL.md",
   "interface": {
     "displayName": "HAWKINS",
     "shortDescription": "Eight engineering roles, individually selectable",

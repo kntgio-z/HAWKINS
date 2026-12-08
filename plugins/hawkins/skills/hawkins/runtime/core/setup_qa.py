@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Callable
 
 from .adapters import SUPPORTED_TARGETS
+from .context import resolve_context
 
 HARNESS_MARKERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("codex", (".codex",)),
@@ -128,6 +129,9 @@ def inspect_project(project: Path) -> dict[str, object]:
 
     stacks, commands = _detect_stack_and_commands(project)
     context_files = [name for name in CONTEXT_FILES if (project / name).is_file()]
+    context = resolve_context(project)
+    if context.path is not None and context.source == "external":
+        context_files.append(f"{context.path} (external HAWKINS context)")
 
     return {
         "project_name": project.name or "project",
@@ -135,7 +139,7 @@ def inspect_project(project: Path) -> dict[str, object]:
         "stacks": stacks,
         "suggested_commands": commands,
         "context_files": context_files,
-        "has_hawkins_md": (project / ".hawkins.md").is_file(),
+        "has_hawkins_md": context.path is not None,
     }
 
 

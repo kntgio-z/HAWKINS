@@ -16,7 +16,7 @@ An eight-role engineering workflow for coding agents.
 
 ### Plugin with separate agent skills (Codex / Claude Code)
 
-Install one HAWKINS plugin with nine selectable skills, including the main workflow and all eight roles. Keep the checkout outside your application repository.
+Install one HAWKINS plugin with a single front-door skill. Keep the checkout outside your application repository; run `$hawkins init` or `/hawkins init` to install project-scoped role agents for the harness you choose.
 
 ```sh
 git clone https://github.com/kntgio-z/HAWKINS.git
@@ -24,7 +24,7 @@ codex plugin marketplace add ./HAWKINS
 codex plugin add hawkins@hawkins
 ```
 
-Reload Codex, then use `$hawkins <task>` for the workflow, or `$hawkins:nancy`, `$hawkins:dustin`, etc. Claude Code uses `/hawkins <task>` and `/hawkins:<agent>`. Each role is an actual `skills/<role>/SKILL.md` in the plugin. The harness controls picker labels and may display a namespaced workflow entry; select that entry if it does not recognize the short form. See [plugin setup](SETUP.md#plugin-installation-separate-picker-entries).
+Reload Codex, then use `$hawkins <task>` for the workflow, or `$hawkins:nancy`, `$hawkins:dustin`, etc. Claude Code uses `/hawkins <task>` and `/hawkins:<agent>`. The harness controls picker labels and may display a namespaced workflow entry; select that entry if it does not recognize the short form. See [plugin setup](SETUP.md#plugin-installation-separate-picker-entries).
 
 For setup directly in your agent/harness chat, send `$hawkins init` (Codex) or `/hawkins init` (other agents). The agent asks whether setup belongs in the app or outside it, then uses the CLI or bundled runtime for equivalent setup.
 
@@ -68,6 +68,8 @@ Setup shows detected settings, asks up to four short questions, previews files, 
 
 Commit the generated instructions and `.hawkins.md` to share them with teammates. Keep the workflow database local. Use `--roles-only` to preserve an existing root guide.
 
+If project context must stay outside the repository, set `HAWKINS_CONTEXT_DIR` or pass `--context-dir DIR` to `hawkins --init`; HAWKINS resolves project/parent `.hawkins.md` first and uses the external file only as a fallback.
+
 See [setup and troubleshooting](SETUP.md) for all targets, presets, updates, and installation without the CLI.
 
 ## Use it
@@ -84,7 +86,7 @@ Give HAWKINS an ordinary task; you do not need to learn the role names or protoc
 | `/hawkins:nancy write a regression test` | Request the QA specialist directly |
 | `/hawkins init` | Save or refresh optional project context |
 
-Select an agent with `$hawkins:<agent> <task>` or `/hawkins:<agent> <task>`, for example `$hawkins:nancy test webhook retries`. Valid IDs: `hopper`, `dustin`, `max`, `nancy`, `robin`, `mike`, `eleven`, `steve`. With the plugin installed, each agent has its own skill entry. The standalone skill also accepts the suffix as prompt text; select `hawkins` and pass `:<agent> <task>` when using that installation. With no trailing task, the selected role uses the current task.
+Select an agent with `$hawkins:<agent> <task>` or `/hawkins:<agent> <task>`, for example `$hawkins:nancy test webhook retries`. Valid IDs: `hopper`, `dustin`, `max`, `nancy`, `robin`, `mike`, `eleven`, `steve`. Before project `init`, the plugin exposes only the front-door `hawkins` skill and routes these suffixes as prompt text; after `init`, the selected harness receives project-scoped specialist agent profiles. The standalone skill follows the same shorthand behavior. With no trailing task, the selected role uses the current task.
 
 Use `$hawkins` instead of `/hawkins` in Codex. `adaptive` voice uses plain engineering titles unless you use character names; `neutral` always uses plain titles, and `themed` allows concise character labels. Configure it with `--output-mode` during project installation.
 
@@ -242,7 +244,7 @@ Exposed tools:
 
 ## Resuming a task and recording evidence
 
-After the [quick install](#quick-install) with the universal or MCP target, run the workflow CLI from the project root. With another target, substitute the absolute path to the checkout's `workflow.py`. The [architecture](#how-it-works) describes routing. The local CLI persists phase outputs, evidence, failures and the handoff ledger in `.hawkins-workflow.sqlite3`. Keep this file local. Instruction-only hosts use the same fields in a written handoff and disclose that persistence and automatic gates are unavailable. See [generated host controls](production-readiness/host-controls.md).
+After the [quick install](#quick-install) with the universal or MCP target, run the workflow CLI from the project root. With another target, substitute the absolute path to the checkout's `workflow.py`. The [architecture](#how-it-works) describes routing. The local CLI persists phase outputs, evidence, failures and the handoff ledger in `.hawkins-workflow.sqlite3`. Keep this file local. Instruction-only hosts use the same fields in a written handoff and disclose that persistence and automatic gates are unavailable; host permissions remain controlled by the active harness.
 
 Try this in a disposable workspace containing the universal bundle and a `result.txt` file whose exact contents are the two bytes `42`. Each invocation resumes the same task.
 

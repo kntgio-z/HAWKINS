@@ -62,6 +62,46 @@ SKILL_ROOTS = {
 }
 
 
+def render_bootstrap_skills(
+    targets: list[str], output_mode: str = "adaptive", *, include_guide: bool = True
+) -> dict[Path, str]:
+    """Render project guidance and only the front-door skill before setup."""
+    rendered = render_targets(
+        targets,
+        output_mode=output_mode,
+        include_guide=include_guide,
+        include_skills=False,
+    )
+    agent_roots = (".codex/agents/", ".claude/agents/", ".cursor/agents/", ".gemini/agents/",
+                   ".github/agents/", ".opencode/agents/", "agents/")
+    bootstrap = {
+        path: content for path, content in rendered.items()
+        if not any(path.as_posix().startswith(root) for root in agent_roots)
+    }
+    for target in dict.fromkeys(list(SUPPORTED_TARGETS) if "all" in targets else targets):
+        if target in SKILL_ROOTS:
+            bootstrap.update(_render_hawkins_skill(target, output_mode))
+    return bootstrap
+
+
+def _render_role_skills(
+    target: str, output_mode: str, agents_path: Path | None = None
+) -> dict[Path, str]:
+    root = Path(SKILL_ROOTS[target])
+    files: dict[Path, str] = {}
+    for role_id in SPECIALISTS:
+        desc = _role_description(role_id, output_mode)
+        body = build_specialist_instructions(role_id, output_mode=output_mode, agents_path=agents_path)
+        files[root / role_id / "SKILL.md"] = (
+            "---\n"
+            f"name: {role_id}\n"
+            f"description: {json.dumps(desc)}\n"
+            "---\n\n"
+            f"{body}\n"
+        )
+    return files
+
+
 def _render_hawkins_skill(target: str, output_mode: str = "adaptive") -> dict[Path, str]:
     skill_root = Path(SKILL_ROOTS[target]) / "hawkins"
     skill_src = (ROOT / "skills/hawkins/SKILL.md").read_text(encoding="utf-8")
@@ -520,4 +560,8 @@ def render_targets(
     # A shared root guide must work for every selected host, including instruction-only hosts.
     if include_guide and len({"universal", "codex", "opencode"}.intersection(expanded)) > 1:
         merged[Path("AGENTS.md")] = _guide_for_mode(output_mode, agents_path)
+    if include_skills:
+        for target in dict.fromkeys(expanded):
+            if target in SKILL_ROOTS:
+                merged.update(_render_role_skills(target, output_mode, agents_path))
     return merged

@@ -264,6 +264,29 @@ class AdapterAndBundleTests(unittest.TestCase):
             rendered = render_targets([target], output_mode="adaptive")
             self.assertTrue(rendered, f"Target {target} produced no files")
 
+    def test_init_renders_specialist_skills_and_native_agents_together(self):
+        expected = {
+            "codex": (".agents/skills", ".codex/agents"),
+            "claude": (".claude/skills", ".claude/agents"),
+            "cursor": (".cursor/skills", ".cursor/agents"),
+            "gemini": (".gemini/skills", ".gemini/agents"),
+            "copilot": (".github/skills", ".github/agents"),
+            "opencode": (".opencode/skills", ".opencode/agents"),
+            "antigravity": (".agent/skills", "agents"),
+        }
+        expected_skills = {"hawkins", "dustin", "max", "nancy", "robin", "mike", "eleven", "steve"}
+        expected_agents = {"dustin", "max", "nancy", "robin", "mike", "eleven", "steve"}
+        for target, (skill_root, agent_root) in expected.items():
+            with self.subTest(target=target):
+                rendered = render_targets([target], include_skills=True)
+                skills = {path.parent.name for path in rendered if path.as_posix().startswith(skill_root + "/") and path.name == "SKILL.md"}
+                agents = {path.stem for path in rendered if path.as_posix().startswith(agent_root + "/")}
+                expected_for_target = expected_skills | ({"hawkins-middleman"} if target == "claude" else set())
+                self.assertEqual(skills, expected_for_target)
+                if target == "copilot":
+                    agents = {name.removesuffix(".agent") for name in agents}
+                self.assertEqual(agents, expected_agents | ({"hopper"} if target == "antigravity" else set()))
+
     def test_codex_profiles_match_checked_in_and_valid_toml(self):
         expected = render_codex(output_mode="adaptive", include_guide=False)
         self.assertEqual(len(expected), 7)
@@ -408,11 +431,25 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse((self.project / ".claude-plugin/plugin.json").is_file())
         self.assertTrue((self.project / ".cursor/rules/hawkins-middleman.mdc").is_file())
         self.assertTrue((self.project / ".hawkins/mcp_server.py").is_file())
-        self.assertEqual(len(list((self.project / ".codex/agents").glob("*.toml"))), 7)
-        self.assertEqual(len(list((self.project / ".claude/agents").glob("*.md"))), 7)
+        self.assertEqual(len(list((self.project / ".codex/agents").glob("*.toml"))), 0)
+        self.assertEqual(len(list((self.project / ".claude/agents").glob("*.md"))), 0)
+        self.assertEqual(
+            {p.parent.name for p in (self.project / ".agents/skills").glob("*/SKILL.md")},
+            {"hawkins"},
+        )
 
         out = self.run_cli("setup_plugin.py", "--target", "codex,claude,cursor,mcp", "--apply")
         self.assertIn("Created 0 files", out)
+
+    def test_init_adds_harness_agents_after_bootstrap(self):
+        self.run_cli("setup_plugin.py", "--target", "codex", "--apply")
+        self.assertEqual(len(list((self.project / ".codex/agents").glob("*.toml"))), 0)
+        self.run_cli("setup_plugin.py", "--target", "codex", "--init", "--yes", "--apply")
+        self.assertEqual(len(list((self.project / ".codex/agents").glob("*.toml"))), 7)
+        self.assertEqual(
+            {p.parent.name for p in (self.project / ".agents/skills").glob("*/SKILL.md")},
+            {"hawkins", "dustin", "max", "nancy", "robin", "mike", "eleven", "steve"},
+        )
 
     def test_removed_marketplace_target_rejects_apply_before_writes(self):
         self.run_cli("setup_plugin.py", "--target", "codex-marketplace", "--apply", ok=False)
@@ -421,7 +458,7 @@ class InstallerTests(unittest.TestCase):
     def test_backwards_compatible_setup_hawkins_wrapper(self):
         self.run_cli("setup_hawkins.py", "--apply")
         self.assertTrue((self.project / "AGENTS.md").is_file())
-        self.assertEqual(len(list((self.project / ".codex/agents").glob("*.toml"))), 7)
+        self.assertEqual(len(list((self.project / ".codex/agents").glob("*.toml"))), 0)
 
     def test_existing_guide_conflict_and_roles_only(self):
         guide = self.project / "AGENTS.md"
@@ -431,7 +468,7 @@ class InstallerTests(unittest.TestCase):
 
         self.run_cli("setup_plugin.py", "--target", "codex", "--roles-only", "--apply")
         self.assertEqual(guide.read_text(encoding="utf-8"), "local guide")
-        self.assertEqual(len(list((self.project / ".codex/agents").glob("*.toml"))), 7)
+        self.assertEqual(len(list((self.project / ".codex/agents").glob("*.toml"))), 0)
 
     def test_symlink_redirect_rejected(self):
         with TemporaryDirectory() as outside:
@@ -443,7 +480,7 @@ class InstallerTests(unittest.TestCase):
             self.assertFalse(list(Path(outside).iterdir()))
 
     def test_install_all_targets(self):
-        self.run_cli("setup_plugin.py", "--target", "all", "--output-mode", "neutral", "--apply")
+        self.run_cli("setup_plugin.py", "--target", "all", "--output-mode", "neutral", "--init", "--yes", "--apply")
         for expected in (
             "AGENTS.md",
             "CLAUDE.md",

@@ -103,6 +103,16 @@ class SetupQATests(unittest.TestCase):
             self.assertIn("authorization checks", answers["invariants"])
             self.assertIn("explicit approval", answers["boundaries"])
 
+    def test_setup_reference_covers_all_harness_interfaces_and_questions(self):
+        reference = (ROOT / "skills/hawkins/reference/setup.md").read_text(encoding="utf-8")
+        for target in ("codex", "claude", "cursor", "gemini", "copilot", "opencode",
+                       "windsurf", "antigravity", "universal", "mcp"):
+            self.assertIn(target, reference)
+        for question in ("selected harnesses", "project purpose and users",
+                         "project-specific constraints", "verification commands"):
+            self.assertIn(question, reference)
+        self.assertIn("same four setup questions", reference)
+
     def test_interactive_harness_selection_overrides_detection(self):
         with TemporaryDirectory() as tmp:
             project = Path(tmp)
@@ -222,6 +232,43 @@ class SetupQATests(unittest.TestCase):
             self.assertIn("Setup complete", result.stdout)
             self.assertTrue((project / ".hawkins.md").is_file())
             self.assertTrue((project / ".claude/skills/hawkins/SKILL.md").is_file())
+
+    def test_cli_init_can_keep_context_outside_the_project(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "app"
+            external = root / "private-context"
+            project.mkdir()
+            result = subprocess.run(
+                [
+                    sys.executable, str(ROOT / "setup_plugin.py"), str(project),
+                    "--init", "--yes", "--context-dir", str(external), "--apply",
+                ], capture_output=True, text=True, check=True,
+            )
+            self.assertIn("Setup complete", result.stdout)
+            self.assertFalse((project / ".hawkins.md").exists())
+            self.assertTrue((external / ".hawkins.md").is_file())
+
+            (external / ".hawkins.md").write_text("custom context\n", encoding="utf-8")
+            conflict = subprocess.run(
+                [
+                    sys.executable, str(ROOT / "setup_plugin.py"), str(project),
+                    "--init", "--yes", "--context-dir", str(external), "--apply",
+                ], capture_output=True, text=True,
+            )
+            self.assertNotEqual(conflict.returncode, 0)
+            self.assertIn("Conflict", conflict.stdout)
+            self.assertEqual((external / ".hawkins.md").read_text(encoding="utf-8"), "custom context\n")
+
+            refreshed = subprocess.run(
+                [
+                    sys.executable, str(ROOT / "setup_plugin.py"), str(project),
+                    "--init", "--yes", "--context-dir", str(external), "--refresh", "--apply",
+                ], capture_output=True, text=True, check=True,
+            )
+            self.assertIn("Backup", refreshed.stdout)
+            self.assertTrue((external / ".hawkins.md").is_file())
+            self.assertTrue(list(root.glob("hawkins-backup-*/external-context/.hawkins.md")))
 
             bad_doctor = subprocess.run(
                 [sys.executable, str(ROOT / "setup_plugin.py"), str(project), "--doctor", "--init"],

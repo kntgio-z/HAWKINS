@@ -15,8 +15,9 @@ import shutil
 import sys
 import tempfile
 
-from core.adapters import SUPPORTED_TARGETS, render_global_skills, render_targets
+from core.adapters import SUPPORTED_TARGETS, render_bootstrap_skills, render_global_skills, render_targets
 from core.capabilities import probe
+from core.context import CONTEXT_FILENAME, context_destination, resolve_context
 from core.redaction import DiagnosticParser, sanitize
 from core.schema import ROOT, SPECIALISTS
 from core.setup_qa import effective_targets, render_hawkins_md, run_interactive_qa
@@ -118,6 +119,13 @@ def doctor(project, targets):
     repo, failed = repository_health(project)
     print("Git:", repo)
     print("Python:", sys.version.split()[0], "(requires 3.10+)")
+    try:
+        context = resolve_context(project)
+    except ValueError as exc:
+        print("Context: invalid;", sanitize(str(exc)))
+        failed = True
+    else:
+        print("Context:", f"{context.path} ({context.source})" if context.path else "missing")
     selected = SUPPORTED_TARGETS if "all" in targets else dict.fromkeys(targets)
     for target in selected:
         try:
@@ -195,6 +203,11 @@ def _install(
         help="replace an existing .hawkins.md file during --init (backs up the previous copy)",
     )
     parser.add_argument(
+        "--context-dir",
+        type=Path,
+        help="read/write .hawkins.md in this directory; defaults to HAWKINS_CONTEXT_DIR",
+    )
+    parser.add_argument(
         "--apply", action="store_true", help="create missing files after checking conflicts"
     )
     parser.add_argument(
@@ -211,7 +224,7 @@ def _install(
     args = parser.parse_args(argv)
     if args.global_install:
         if args.project is not None or any((args.init, args.yes, args.answers, args.refresh,
-                                           args.roles_only, args.upgrade, args.doctor)):
+                                           args.roles_only, args.upgrade, args.doctor, args.context_dir)):
             parser.error("--global cannot be combined with a project or project setup options")
         if not args.target or any(target not in {"codex", "claude"} for target in args.target):
             parser.error("--global requires --target codex, claude, or codex,claude")
@@ -230,6 +243,8 @@ def _install(
 
     if (args.yes or args.answers or args.refresh) and not args.init:
         parser.error("--yes, --answers, and --refresh require --init")
+    if args.context_dir is not None and not args.init:
+        parser.error("--context-dir requires --init")
 
     if args.upgrade and args.roles_only:
         parser.error("Choose either --upgrade or --roles-only")
@@ -244,6 +259,7 @@ def _install(
     selected_targets = cli_targets
     selected_mode = args.output_mode
     hawkins_md: str | None = None
+    external_context: Path | None = None
     if args.init:
         preset = None
         if args.answers is not None:
@@ -270,18 +286,29 @@ def _install(
         selected_targets = effective_targets(answers)
         selected_mode = str(answers["output_mode"])
         hawkins_md = render_hawkins_md(answers)
+        try:
+            external_context = context_destination(project, args.context_dir)
+        except ValueError as exc:
+            parser.error(str(exc))
 
     try:
-        files = render_global_skills(selected_targets, selected_mode) if args.global_install else render_targets(
-            selected_targets,
-            output_mode=selected_mode,
-            include_guide=not args.roles_only,
-            include_skills=True,
-        )
+        if args.global_install:
+            files = render_global_skills(selected_targets, selected_mode)
+        elif args.init:
+            files = render_targets(
+                selected_targets,
+                output_mode=selected_mode,
+                include_guide=not args.roles_only,
+                include_skills=True,
+            )
+        else:
+            files = render_bootstrap_skills(
+                selected_targets, selected_mode, include_guide=not args.roles_only
+            )
     except (ValueError, OSError) as exc:
         parser.error(f"Cannot render project files: {exc}")
 
-    if hawkins_md is not None:
+    if hawkins_md is not None and external_context is None:
         files[Path(".hawkins.md")] = hawkins_md
 
     if args.global_install:
@@ -290,6 +317,7 @@ def _install(
     known_variants: dict[Path, list[bytes]] | None = None
     pending: list[tuple[Path, str | bytes]] = []
     replace_rel_paths: list[Path] = []
+    external_replace = False
     conflicts: list[Path] = []
     guide = project / "AGENTS.md"
     previous = LEGACY
@@ -297,6 +325,28 @@ def _install(
         if hashlib.sha256(guide.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == PREVIOUS["AGENTS.md"]:
             previous = PREVIOUS
     legacy = [Path(key) for key in previous]
+
+    if hawkins_md is not None and external_context is not None:
+        expected = hawkins_md.encode("utf-8")
+        if external_context.exists():
+            if (
+                not external_context.is_file()
+                or external_context.is_symlink()
+                or getattr(external_context, "is_junction", lambda: False)()
+            ):
+                conflicts.append(external_context)
+            elif external_context.read_bytes().replace(b"\r\n", b"\n") != expected:
+                if args.refresh:
+                    external_replace = True
+                    pending.append((external_context, hawkins_md))
+                    print("Replace", sanitize(str(external_context)))
+                else:
+                    conflicts.append(external_context)
+            else:
+                print("Unchanged", sanitize(str(external_context)))
+        else:
+            pending.append((external_context, hawkins_md))
+            print("New", sanitize(str(external_context)))
 
     if args.upgrade:
         for rel in legacy:
@@ -384,7 +434,7 @@ def _install(
     moved: list[tuple[Path, Path]] = []
     created: list[Path] = []
     try:
-        if replace_rel_paths:
+        if replace_rel_paths or external_replace:
             backup = Path(tempfile.mkdtemp(prefix="hawkins-backup-", dir=project.parent))
             print("Backup", sanitize(str(backup)), flush=True)
             for rel in replace_rel_paths:
@@ -392,6 +442,11 @@ def _install(
                 target_backup.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(project / rel), str(target_backup))
                 moved.append((target_backup, project / rel))
+            if external_replace and external_context is not None:
+                target_backup = backup / "external-context" / CONTEXT_FILENAME
+                target_backup.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(external_context), str(target_backup))
+                moved.append((target_backup, external_context))
         for path, content in pending:
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("xb" if isinstance(content, bytes) else "x", **({} if isinstance(content, bytes) else {"encoding": "utf-8", "newline": "\n"})) as stream:

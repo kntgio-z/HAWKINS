@@ -25,7 +25,7 @@ def _has_project_arg(args: list[str]) -> bool:
         if skip_next:
             skip_next = False
             continue
-        if arg in {"--target", "--output-mode", "--answers"}:
+        if arg in {"--target", "--output-mode", "--answers", "--context-dir"}:
             skip_next = True
             continue
         if arg.startswith("-"):
@@ -45,6 +45,7 @@ def _print_help() -> int:
         "  hawkins --init                  Run interactive setup Q&A in current directory\n"
         "  hawkins --init --yes            Quick setup with detected defaults\n"
         "  hawkins --init --refresh        Update an existing .hawkins.md via Q&A\n"
+        "  hawkins --init --context-dir DIR  Keep context outside the project\n"
         "  hawkins --doctor --target all   Inspect setup health without writing\n\n"
         "Run `hawkins --setup-help` for all setup flags."
     )

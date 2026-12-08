@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from scripts.build_plugin import (
-    build, ROOT, SOURCES, RUNTIME_ROOT, RUNTIME_SOURCES, MANIFESTS, ROLES,
+    build, ROOT, SOURCES, RUNTIME_ROOT, RUNTIME_SOURCES, MANIFESTS,
 )
 
 PLUGIN_FILES = set(SOURCES + MANIFESTS) | {RUNTIME_ROOT / rel for rel in RUNTIME_SOURCES}
@@ -37,11 +37,10 @@ class PluginBundleTests(unittest.TestCase):
             self.assertEqual(asset.read_bytes(), (ROOT / "assets/hawkins-logo.png").read_bytes())
         for manifest in MANIFESTS:
             self.assertFalse((ROOT / manifest).exists())
-        for role in ROLES:
-            skill = bundle / "skills" / role / "SKILL.md"
-            canonical = (skill.parent / "../../AGENTS.md").resolve()
-            self.assertTrue(canonical.is_file())
-            self.assertTrue(canonical.is_relative_to(bundle.resolve()))
+        self.assertEqual(
+            {path.parent.name for path in (bundle / "skills").glob("*/SKILL.md")},
+            {"hawkins"},
+        )
         self.assertTrue((bundle / "skills/hawkins/reference/setup.md").is_file())
 
     def test_build_ignores_unrelated_repository_files_and_detects_drift(self):
@@ -55,12 +54,12 @@ class PluginBundleTests(unittest.TestCase):
             build(root, check=True)
             bundle = root / "plugins/hawkins"
             self.assertEqual({p.relative_to(bundle) for p in bundle.rglob("*") if p.is_file()}, PLUGIN_FILES)
-            (root / "skills/nancy/SKILL.md").write_text("changed", encoding="utf-8")
+            (root / "skills/hawkins/SKILL.md").write_text("changed", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "stale"):
                 build(root, check=True)
             build(root)
             build(root, check=True)
-            (bundle / "skills/nancy/SKILL.md").unlink()
+            (bundle / "skills/hawkins/SKILL.md").unlink()
             with self.assertRaisesRegex(ValueError, "missing or stale"):
                 build(root, check=True)
             build(root)

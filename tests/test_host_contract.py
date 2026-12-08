@@ -53,7 +53,7 @@ class HostContractTests(unittest.TestCase):
                 self.assertNotIn(Path(name), rendered)
 
     def test_plugin_catalogs_discover_all_role_skills(self):
-        expected = {"hawkins", "hopper", *SPECIALISTS}
+        expected = {"hawkins"}
         catalog = json.loads((ROOT / ".agents/plugins/marketplace.json").read_text(encoding="utf-8"))
         bundle = ROOT / catalog["plugins"][0]["source"]["path"]
         for host in ("codex", "claude"):
@@ -66,9 +66,6 @@ class HostContractTests(unittest.TestCase):
                 body = path.read_text(encoding="utf-8")
                 self.assertIn(f"name: {path.parent.name}\n", body)
                 self.assertIn("description:", body)
-                if path.parent.name != "hawkins":
-                    self.assertIn("../../AGENTS.md", body)
-                    self.assertEqual((path.parent / "../../AGENTS.md").resolve(), bundle / "AGENTS.md")
         catalog = json.loads((ROOT / ".agents/plugins/marketplace.json").read_text(encoding="utf-8"))
         entry = catalog["plugins"][0]
         self.assertEqual(catalog["name"], "hawkins")
@@ -107,7 +104,7 @@ class HostContractTests(unittest.TestCase):
             self.assertIn("usage:", result.stdout)
 
     @unittest.skipUnless(os.name == "nt", "Windows junction check")
-    def test_junction_blocks_all_install_writes(self):
+    def test_junction_blocks_initialized_install_writes(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             project = root / "project"
@@ -124,7 +121,7 @@ class HostContractTests(unittest.TestCase):
                     self.skipTest("Junctions unavailable")
                 mklink.check_returncode()
             result = subprocess.run([sys.executable, str(ROOT / "setup_plugin.py"), str(project),
-                                     "--target", "codex", "--apply"], capture_output=True)
+                                     "--target", "codex", "--init", "--yes", "--apply"], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(b"No files written", result.stderr)
             self.assertFalse((project / "AGENTS.md").exists())

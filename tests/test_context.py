@@ -1,13 +1,43 @@
 """Compare each compact guide and its generated profiles to the canonical text."""
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from core.adapters import SUPPORTED_TARGETS, render_targets
+from core.context import context_destination, resolve_context
 from core.context_sizes import GUIDES
 from core.schema import de_theme_text, parse_agents_md
 
 
 class ContextTests(unittest.TestCase):
+    def test_context_resolution_prefers_project_and_parent_before_external_fallback(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "app" / "src"
+            project.mkdir(parents=True)
+            external = root / "shared"
+            external.mkdir()
+            (external / ".hawkins.md").write_text("external", encoding="utf-8")
+
+            with patch.dict("os.environ", {"HAWKINS_CONTEXT_DIR": str(external)}):
+                self.assertEqual(resolve_context(project).source, "external")
+                self.assertEqual(resolve_context(project).path, external / ".hawkins.md")
+
+                (root / ".hawkins.md").write_text("parent", encoding="utf-8")
+                self.assertEqual(resolve_context(project).path, root / ".hawkins.md")
+
+                (project / ".hawkins.md").write_text("project", encoding="utf-8")
+                self.assertEqual(resolve_context(project).path, project / ".hawkins.md")
+
+    def test_context_destination_supports_relative_external_directory(self):
+        with TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            self.assertEqual(
+                context_destination(project, "..\\shared-context"),
+                project.parent / "shared-context" / ".hawkins.md",
+            )
+
     def test_every_deferred_body_is_recoverable_from_the_referenced_file(self):
         parsed = parse_agents_md()
         for mode in ("adaptive", "neutral", "themed"):

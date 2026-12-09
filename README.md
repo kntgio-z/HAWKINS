@@ -12,7 +12,7 @@
 
 HAWKINS is a **SIMPLE ENGINEERING WORKFLOW** for coding agents. Start with one owner, a clear outcome and relevant checks; use specialist roles when the task needs them.
 
-Keep development simple: reuse existing code and platform features, prefer the smallest complete change, and add abstractions, dependencies or mandatory steps only for a demonstrated user need. Preserve verification, recovery and human control. The [workflow tickets](docs/tickets/README.md) distinguish completed improvements from remaining work.
+Keep development simple: reuse existing code and platform features, prefer the smallest complete change, and add abstractions, dependencies or mandatory steps only for a demonstrated user need. Preserve verification, recovery and human control. The [completion and verification record](docs/tickets/README.md) retains the implemented improvements, evidence and known limits.
 
 The shortest useful path is one owner, the requested change, relevant checks and a short handoff with honest review identity. Add specialists for defined deliverables: an API/UI/auth feature needs backend behavior, accessible UI, a trust-boundary review and regression verification; unrelated roles need no assignment. Work sequentially by default and isolate concurrent writers.
 

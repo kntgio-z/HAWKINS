@@ -1,22 +1,22 @@
-# Workflow improvement tickets
+# Workflow completion and verification
 
-These tickets translate the whole [workflow insights assessment](../workflow-insights.md) into bounded work. The [engineering workflow guide](../agentic-team-engineering-workflow.md) supplies principles, not a requirement to implement every example architecture or tool. Statuses and per-ticket evidence distinguish completed changes from proposed work.
+All nine workflow improvements are implemented, and their completed ticket files have been retired. This page retains the outcomes, historical handoffs and production-check limits. The [workflow insights assessment](../workflow-insights.md) and [engineering workflow guide](../agentic-team-engineering-workflow.md) explain their original motivation. Original per-ticket evidence remains in the [immutable validation history](https://github.com/kntgio-z/HAWKINS/tree/acbb3c37b3c468417996124eb330e18b479f6368/docs/tickets).
 
 Start with one owner, sequential work and the narrowest meaningful checks. Add specialists only for a concrete deliverable or independent review. Keep one authoritative context and existing human merge and release controls.
 
-| Ticket | Priority | Status | Source and intended outcome | Depends on |
-| --- | --- | --- | --- | --- |
-| [WF-001: Windows payload check](WF-001-windows-payload-check.md) | P1 | Complete | Must-fix finding 1: accept equivalent launcher line endings while retaining drift checks | None |
-| [WF-002: Scope-aware routing](WF-002-scope-aware-routing.md) | P2 | Complete | Finding 2: narrow intent takes precedence over broad team keywords | None |
-| [WF-003: Proportionate evidence](WF-003-proportionate-evidence.md) | P2 | Complete | Finding 3: routine work can use a short handoff; retain the resumable recorder | None |
-| [WF-004: Task-selected companion reports](WF-004-task-selected-companion-reports.md) | P2 | Complete | Finding 4: tool metadata alone does not require extra reports | WF-002 |
-| [WF-005: Lean default context](WF-005-lean-default-context.md) | P2 | Complete | Context-size insight: load essential rules first and detailed playbooks when needed | WF-002, WF-003, WF-004 |
-| [WF-006: Measure real outcomes](../../benchmarks/README.md#repository-task-comparison-wf-006) | P3 | Complete | Measure-before-expanding insight: use existing task records and honest observations | WF-003 |
-| [WF-007: Configurable feature integration](WF-007-configurable-feature-integration.md) | P2 | Complete | Additional user request: cover every workflow case and companion feature, with configuration toggles | WF-002, WF-003, WF-004 |
-| [WF-008: Per-task model choice](WF-008-per-task-model-choice.md) | P2 | Complete | Additional user request and guide section 17.3: choose an available model per task; inherit by default | WF-007 configuration contract |
-| [WF-009: Simple engineering workflow](WF-009-simple-engineering-workflow.md) | P2 | Complete | Additional user request: make simplicity the product description and development principle | None; guides WF-002 through WF-008 |
+| Completed work | Status | Retained outcome | Canonical guidance or evidence |
+| --- | --- | --- | --- |
+| WF-001: Windows payload check | Complete | Equivalent launcher line endings pass while drift and path restrictions remain | [Builder and regression checks](../../tests/test_plugin_bundle.py) |
+| WF-002: Scope-aware routing | Complete | Narrow task scope takes precedence over broad delivery keywords | [Routing examples](../../README.md#routing-examples) |
+| WF-003: Proportionate evidence | Complete | Routine work uses a short handoff; interrupted work retains the recorder | [Routine work](../../README.md#routine-work) and [recovery](../../README.md#resuming-a-task-and-recording-evidence) |
+| WF-004: Task-selected companion reports | Complete | Relevant reports are selected by task need; blockers survive opt-outs | [Companion review guidance](../companion-review.md) |
+| WF-005: Lean default context | Complete | Essential rules remain in default guides and details resolve on demand | [Context measurements](../context-size.md) |
+| WF-006: Measure real outcomes | Complete | Recording guidance and honest observations remain separate from benefit claims | [Comparison baseline](../../benchmarks/README.md#repository-task-comparison-wf-006) |
+| WF-007: Configurable feature integration | Complete | Enabled defaults remain subject to scope, configuration and authorization | [Configuration and coverage](../../skills/hawkins/reference/setup.md#optional-integrations-and-models) |
+| WF-008: Per-task model choice | Complete | Inheritance is the default; overrides require validated native host support | [Model selection](../../skills/hawkins/reference/setup.md#per-task-model-choice) |
+| WF-009: Simple engineering workflow | Complete | Use the smallest complete change while preserving safety and human control | [Engineering rules](../../AGENTS.md#shared-rules) |
 
-All nine tickets are complete. WF-005 reduced default guide bodies and shipped on-demand references; WF-007 established optional configuration and coverage; WF-008 adds validated task/subtask model plans with inheritance by default. WF-006 adds outcome-recording guidance, two retrospective observations and a user-agreed matched repository-task baseline. Both earlier batches remain unaccepted: zero successful deliveries or completed matched pairs are counted, and additional automation is deferred. No productivity gain is established. Shared schema, adapter, instruction and generated-payload changes retained one integration owner.
+All nine work items are complete. WF-005 reduced default guide bodies and shipped on-demand references; WF-007 established optional configuration and coverage; WF-008 adds validated task/subtask model plans with inheritance by default. WF-006 adds outcome-recording guidance, two retrospective observations and a user-agreed matched repository-task baseline. Both earlier batches remain unaccepted: zero successful deliveries or completed matched pairs are counted, and additional automation is deferred. No productivity gain is established. Shared schema, adapter, instruction and generated-payload changes retained one integration owner.
 
 **Coverage is not blanket execution.** WF-007 integrates all supported workflow cases and advertised Impeccable/Ponytail features, enabled unless explicitly disabled. WF-004 decides which enabled features apply to the task. An enabled debt inventory remains request-driven; an unrelated installed skill adds no ceremony. Missing tools need an honest limitation and the relevant built-in checks, never a claim that detection executed them.
 
@@ -96,3 +96,10 @@ The completed assessment and WF-006 ticket were removed only after the four matr
 Cleanup checks passed: `python -B -m unittest discover -s tests -p test_documentation.py -v` ran three cases successfully; one-off assertions checked four pages, 43 local links/anchors, both deletions and the absence of inbound source references. Historical benchmark files match the first validation snapshot. The final wheel build and `scripts/check_wheel.py` smoke passed; all 22 canonical inputs and final README metadata match, with zero runtime dependencies. Local wheel SHA-256: `5c1143d7ed90049745c4bef8b5f3d2813c678f99de14e19aa2c0ec93be566990`. The subsequent validation-branch CI run checks the cleaned tree.
 
 **Skipped / Not Checked / Known Risks:** All jobs skip the two opt-in live Codex/Claude checks. Windows additionally skips the Unix config-file symlink case; Ubuntu additionally skips the Windows installer-junction case. Each platform exercises its native path cases, including the Windows config-junction fallback on Python 3.10. Live host/model execution and independent review are unverified. Three pre-existing intentional Markdown hard breaks in `docs/agentic-team-engineering-workflow.md` remain visible to the whole-candidate whitespace check; newly edited content has no whitespace findings.
+
+
+## Remaining ticket retirement
+
+The eight remaining WF-001?WF-005 and WF-007?WF-009 ticket files were checked against the validated `acbb3c3` snapshot: all were complete, with 81 checked items and no unchecked items. Their completed files were removed, while canonical guidance, the historical handoff anchors above and immutable per-ticket evidence remain available. This cleanup changes documentation only. Historical human acceptance, timings, costs and benchmark results remain as recorded; ticket retirement is not acceptance of a measured delivery gain.
+
+Lead performed this cleanup and self-review. Local links, README examples, wheel metadata and the subsequent validation-branch CI run verify the resulting tree. Live host/model execution and independent review remain outside this cleanup's verified scope.

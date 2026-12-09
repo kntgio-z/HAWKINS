@@ -5,6 +5,9 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+
+from core.redaction import sanitize
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +24,9 @@ class MCPReadinessTests(unittest.TestCase):
         return [json.loads(line) for line in result.stdout.splitlines()]
 
     def test_installed_mcp_setup_supplies_playbook_without_writing_context(self):
-        with TemporaryDirectory() as folder:
+        with TemporaryDirectory() as folder, patch.dict("os.environ", {
+            "HAWKINS_REDACT_ENV": "MCP_REFERENCE_SECRET", "MCP_REFERENCE_SECRET": "project",
+        }):
             project = Path(folder)
             install = subprocess.run(
                 [sys.executable, "-B", str(ROOT / "setup_plugin.py"), folder,
@@ -40,7 +45,9 @@ class MCPReadinessTests(unittest.TestCase):
             canonical = (ROOT / "skills/hawkins/reference/setup.md").read_text(encoding="utf-8")
             for reply in replies:
                 self.assertFalse(reply["result"]["isError"])
-                self.assertIn(canonical, [block["text"] for block in reply["result"]["content"]])
+                texts = [block["text"] for block in reply["result"]["content"]]
+                self.assertIn(sanitize(canonical), texts)
+                self.assertTrue(all("project" not in text for text in texts))
             self.assertEqual((project / ".hawkins/reference/setup.md").read_text(encoding="utf-8"), canonical)
             after = {path.relative_to(project): path.read_bytes()
                      for path in project.rglob("*") if path.is_file()}

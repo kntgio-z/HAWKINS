@@ -37,7 +37,7 @@ class ContextTests(unittest.TestCase):
                 [*cli, "context"], cwd=project, env=env, capture_output=True, text=True, check=True,
             )
             saved, = external.rglob(".hawkins.md")
-            self.assertEqual(Path(found.stdout.strip()), saved)
+            self.assertEqual(Path(found.stdout.strip()), saved.resolve())
 
     def test_context_resolution_prefers_project_and_parent_before_external_fallback(self):
         with TemporaryDirectory() as tmp:
@@ -54,10 +54,10 @@ class ContextTests(unittest.TestCase):
                 self.assertEqual(resolve_context(project).path, destination)
 
                 (root / ".hawkins.md").write_text("parent", encoding="utf-8")
-                self.assertEqual(resolve_context(project).path, root / ".hawkins.md")
+                self.assertEqual(resolve_context(project).path, (root / ".hawkins.md").resolve())
 
                 (project / ".hawkins.md").write_text("project", encoding="utf-8")
-                self.assertEqual(resolve_context(project).path, project / ".hawkins.md")
+                self.assertEqual(resolve_context(project).path, (project / ".hawkins.md").resolve())
 
     def test_context_destination_supports_relative_external_directory(self):
         with TemporaryDirectory() as tmp:
@@ -65,7 +65,7 @@ class ContextTests(unittest.TestCase):
             external = project.parent / "shared-context"
             destination = context_destination(project, Path("..") / "shared-context")
             self.assertEqual(destination, context_destination(project, external))
-            self.assertTrue(destination.is_relative_to(external))
+            self.assertTrue(destination.is_relative_to(external.resolve()))
             self.assertEqual(destination.name, ".hawkins.md")
 
     def test_shared_directory_isolates_same_named_projects_and_ignores_flat_file(self):

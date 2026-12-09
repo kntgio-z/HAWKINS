@@ -54,6 +54,8 @@ The local recorder task is `production-readiness-dec09`. It preserves phase outp
 
 The first CI failure is retained in the linked run. Only `scripts/check_wheel.py` changed for the runner-path correction: `Path(temp).resolve()` canonicalizes the fixture without weakening the expected context-file equality. The installed CLI was already returning the correct canonical path.
 
+The [second matrix run](https://github.com/kntgio-z/HAWKINS/actions/runs/48236285973) passed wheel installation on Windows, then exposed fixture assumptions: context comparisons used unresolved 8.3 temp paths, a direct recorder test supplied an unresolved root, and the MCP reference assertion ignored required environment-value redaction. These were reproduced locally with real 8.3 aliases and a synthetic secret. Expected context paths now remain strictly canonical, the recorder fixture passes its canonical root, and MCP output is compared with the sanitized reference while explicitly asserting that the synthetic secret is absent. Product path guards and redaction are unchanged. All 16 context/redaction/MCP readiness cases passed locally under a real 8.3 temp alias. A fresh full matrix is required.
+
 ## Ticket cleanup decision
 
 The removal condition is not yet satisfied: the final supported-runtime CI receipt is missing. Retain this assessment and [WF-006](tickets/WF-006-measure-real-outcomes.md) while release verification remains pending. After all required checks clear, preserve enduring outcome guidance and historical observations in the README/benchmark documentation, remove these two files and update all inbound references. No other ticket, history or local evidence-store deletion is authorized by this cleanup.

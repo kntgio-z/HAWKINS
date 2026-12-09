@@ -16,11 +16,15 @@ Read the project instructions, then run `hawkins context` from the project root 
 
 A missing `.hawkins.md` is not a setup gate. Inspect the repository and proceed with the task using the installed voice policy (default `adaptive`). Ask only if missing information materially affects that task. Do not create project configuration or install profiles merely because this skill is installed globally. `HAWKINS_CONTEXT_DIR` is an optional external context directory; it is never a reason to copy context into the project.
 
+Read the project's optional `.hawkins/config.json` before routing optional work; absence means enabled defaults. Apply global, case, companion and feature opt-outs before selecting actions. Use the existing router when available, otherwise follow [configuration and model resolution](reference/setup.md#optional-integrations-and-models) directly. These settings never remove baseline validation, authorization, accessibility, fresh evidence or unresolved blockers. Report disabled and unavailable actions honestly; enabled never means executed or authorized. Do not create settings as a side effect of an ordinary task.
+
 For an explicit `$hawkins init`, `/hawkins init`, `setup`, or `teach` request, read [reference/setup.md](reference/setup.md), ask whether setup belongs in the current app/project or outside it as a user-level install, run the same four-question Q&A in the invoking harness's native chat interface when available, and delegate the selected scope and completed answers to the existing CLI/setup engine. Do not manually emulate CLI writes in the prompt or silently skip an unanswered setup question. `list agents` and `doctor` do not require setup.
 
 ### Delegation
 
 The main session acts as `hopper` and owns integration. Handle trivial work directly. For other tasks, delegate each scoped assignment directly to the matching specialist when the host permits delegation. If only generic workers are available, give each worker its role instructions, path ownership, restrictions, and acceptance checks. Specialists return evidence to the main session and never spawn agents. When delegation is unavailable or disallowed, perform the assignments sequentially and identify any self-review. An explicit specialist request goes directly to that role.
+
+Subagents inherit the active parent's model by default: omit a native model parameter. A task choice passes to its subtasks, and a subtask choice overrides only that assignment. Validate an explicit choice against host-reported availability and use only that host's native parameter. Unknown availability or unsupported switching stops the affected delegation until validated or the user clears the override to elect inheritance. Never switch the lead session, silently substitute a model, or report planned parameters as execution. See the same configuration reference for clearing overrides and CLI/MCP examples.
 
 ## 2. Subcommands and Routing
 
@@ -52,7 +56,7 @@ Dispatch the remaining request after the invocation (or the active task if invok
 - **`doctor`** — **Steve (`steve`)** / **Hopper (`hopper`)** runs read-only setup diagnostics (`python -B setup_plugin.py . --doctor` if available, or verifies `.hawkins.md` and installed harness files).
 - **`:<role>` or `use <role>`** — Calls the named ST character directly (`hopper`, `dustin`, `max`, `nancy`, `robin`, `mike`, `eleven`, `steve`). Ask for clarification if the role ID is unknown.
 - **Action keywords or any plain-English task** (each routes to its ST character crew and protocol; apply the `.hawkins.md` output voice policy in replies) —
-  - `build` / `feature` → **Mike (`mike`)** (scope if ambiguous) → **Dustin (`dustin`)** + **Max (`max`)** → **Nancy (`nancy`)** (cross-cutting: **The Party**, all 7 via **Hopper**)
+  - `build` / `feature` → one owner first; **Mike (`mike`)** for ambiguous scope, **Dustin (`dustin`)** for backend, **Max (`max`)** for UI, and **Nancy (`nancy`)** for concrete verification work. Cross-cutting work selects only needed roles via **Hopper**; tests-only or docs-only scope wins over broad keywords.
   - `debug` / `fix` → **The Upside Down**: **Nancy (`nancy`)** reproduces & traces → **Dustin (`dustin`)** / **Max (`max`)** fixes → **Nancy (`nancy`)** verifies
   - `review` / `audit` → **The Gate** (read-only): **Hopper (`hopper`)** + **Eleven (`eleven`)**, **Nancy (`nancy`)**, **Dustin (`dustin`)**, **Max (`max`)**
   - `plan` / `spec` → **Mike (`mike`)** (read-only requirements, journeys & acceptance criteria) → hand off to **Hopper** & **Nancy**
@@ -68,5 +72,5 @@ Dispatch the remaining request after the invocation (or the active task if invok
 1. Honor all **Critical invariants** and **Protected boundaries** in `.hawkins.md` when present.
 2. Choose the smallest effective crew; handle trivial single-file edits directly without over-orchestrating.
 3. Keep read-only postures strictly read-only (`review`, `plan`, `incident`, `security` audit).
-4. Run the **Verification commands** recorded in `.hawkins.md` or discovered in the repository (narrowest meaningful check first, then impacted integration/build checks) after your final edit. If `.hawkins/workflow.py` is installed, advance phases and record evidence with `check`.
+4. Run the **Verification commands** recorded in `.hawkins.md` or discovered in the repository (narrowest meaningful check first, then impacted integration/build checks) after your final edit. Routine work uses a short task/PR handoff with outcome, protected behavior, scope/owner, paths, commands/results, reviewer and gaps. Use `.hawkins/workflow.py` for interrupted, long-running or explicitly traceable work; preserve ordered phases, fresh evidence and retry reconciliation when recording. Select optional companion reports by task need, never metadata alone; debt inventories are request-driven.
 5. End with actual outcomes, changed/inspected paths, and any **Skipped / Not Checked / Known Risks**.

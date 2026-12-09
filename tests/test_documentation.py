@@ -17,6 +17,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DocumentationTests(unittest.TestCase):
+    def test_routine_documentation_example_without_recorder(self):
+        section = (ROOT / "README.md").read_text(encoding="utf-8").split(
+            "## Routine work", 1)[1].split("## Resuming a task", 1)[0]
+        command = re.search(r"```sh\n(.+?)\n```", section, re.S)[1]
+        args = shlex.split(command)
+        self.assertEqual(args[0], "python")
+        with TemporaryDirectory() as folder:
+            project = Path(folder)
+            (project / "README.md").write_text("[Setup](SETUP.md)\n", encoding="utf-8")
+            (project / "SETUP.md").write_text("Setup instructions\n", encoding="utf-8")
+            result = subprocess.run([sys.executable, *args[1:]], cwd=project,
+                                    capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, (result.stdout, result.stderr))
+            self.assertFalse((project / ".hawkins-workflow.sqlite3").exists())
+            (project / "SETUP.md").unlink()
+            result = subprocess.run([sys.executable, *args[1:]], cwd=project,
+                                    capture_output=True, text=True, timeout=30)
+            self.assertNotEqual(result.returncode, 0)
+
     def test_routing_examples(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         section = readme.split("### Routing examples", 1)[1].split("## Roles", 1)[0]

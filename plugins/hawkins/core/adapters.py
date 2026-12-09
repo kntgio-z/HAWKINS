@@ -126,6 +126,9 @@ def _render_hawkins_skill(target: str, output_mode: str = "adaptive") -> dict[Pa
     return {
         skill_root / "SKILL.md": skill_text,
         skill_root / "reference/setup.md": setup_src,
+        skill_root / "reference/companion-review.md": (ROOT / "docs/companion-review.md").read_text(
+            encoding="utf-8"
+        ).replace("(../skills/hawkins/reference/setup.md#optional-integrations-and-models)", "(setup.md#optional-integrations-and-models)"),
     }
 
 
@@ -474,7 +477,10 @@ def render_universal(
     files[Path(".hawkins/workflow.json")] = build_workflow_manifest(output_mode)
     files[Path(".hawkins/AGENTS.md")] = _guide_for_mode(output_mode, agents_path)
     files[Path(".hawkins/reference/setup.md")] = (ROOT / "skills/hawkins/reference/setup.md").read_text(encoding="utf-8")
-    for rel in ("core/__init__.py", "core/schema.py", "core/translator.py", "core/evidence.py",
+    files[Path(".hawkins/reference/companion-review.md")] = (ROOT / "docs/companion-review.md").read_text(
+        encoding="utf-8"
+    ).replace("(../skills/hawkins/reference/setup.md#optional-integrations-and-models)", "(setup.md#optional-integrations-and-models)")
+    for rel in ("core/__init__.py", "core/schema.py", "core/translator.py", "core/evidence.py", "core/config.py", "core/models.py",
                 "core/redaction.py", "core/capabilities.py", "mcp_server.py", "workflow.py"):
         files[Path(".hawkins") / rel] = (ROOT / rel).read_text(encoding="utf-8")
     return files

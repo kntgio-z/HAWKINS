@@ -13,6 +13,47 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CommandRoutingTests(unittest.TestCase):
+    def test_narrow_scope_precedes_delivery_keywords(self):
+        for prompt, category, owner in (
+            ("Add an end-to-end test for the API response parser", "tests_only", "nancy"),
+            ("Add integration tests for API auth and UI", "tests_only", "nancy"),
+            ("Update docs only for the end-to-end API UI auth feature", "documentation", "robin"),
+        ):
+            with self.subTest(prompt=prompt):
+                result = translate_prompt(prompt)
+                self.assertEqual(result.request_category, category)
+                self.assertEqual(result.crew_size, "solo")
+                self.assertEqual([role.role_id for role in result.assignments], [owner])
+                self.assertEqual(result.protocol_id, "focused_delivery")
+                self.assertEqual(result.effective_output_voice, "neutral")
+
+    def test_cross_functional_assignments_follow_deliverables(self):
+        for prompt in ("Build an end-to-end API UI auth feature",
+                       "Build a multi-tenant dashboard end-to-end"):
+            with self.subTest(prompt=prompt):
+                result = translate_prompt(prompt)
+                self.assertEqual(result.protocol_id, "the_party")
+                self.assertEqual([role.role_id for role in result.assignments],
+                                 ["eleven", "dustin", "max", "nancy"])
+                self.assertTrue(all(role.reason for role in result.assignments))
+        for prompt in ("Review this PR for API UI auth", "Production outage in API UI auth"):
+            with self.subTest(prompt=prompt):
+                result = translate_prompt(prompt)
+                self.assertTrue(all(role.read_only for role in result.assignments))
+
+    def test_read_only_requests_preserve_explicit_narrow_scope(self):
+        for request in ("Review", "Please review", "Review this PR for", "Plan"):
+            for scope, category, owner in (
+                ("docs only for the API UI auth feature", "documentation", "robin"),
+                ("API UI auth tests only", "tests_only", "nancy"),
+            ):
+                with self.subTest(request=request, scope=scope):
+                    result = translate_prompt(f"{request} {scope}")
+                    self.assertEqual(result.request_category, category)
+                    self.assertEqual([a.role_id for a in result.assignments], [owner])
+                    self.assertEqual(result.execution_posture, "read-only")
+                    self.assertTrue(result.assignments[0].read_only)
+
     def test_lead_selection_keeps_specialist_routing(self):
         for task in ("plan CSV export", "debug stale results in search"):
             regular = translate_prompt("/hawkins " + task)
@@ -64,3 +105,19 @@ class CommandRoutingTests(unittest.TestCase):
         payload = json.loads(response["result"]["content"][0]["text"])
         self.assertEqual(payload["request_category"], "list_agents")
         self.assertEqual([role["role_id"] for role in payload["assignments"]], ["hopper"])
+
+    def test_cli_and_mcp_keep_end_to_end_tests_scoped(self):
+        prompt = "Add an end-to-end test for the API response parser"
+        process = subprocess.run(
+            [sys.executable, str(ROOT / "hawkins_cli.py"), "translate", prompt, "--format", "json"],
+            capture_output=True, text=True, check=True,
+        )
+        response = mcp_server.handle_request({
+            "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+            "params": {"name": "translate_prompt", "arguments": {"prompt": prompt}},
+        })
+        self.assertFalse(response["result"]["isError"])
+        payload = json.loads(response["result"]["content"][0]["text"])
+        self.assertEqual(json.loads(process.stdout), payload)
+        self.assertEqual(payload["request_category"], "tests_only")
+        self.assertEqual([role["role_id"] for role in payload["assignments"]], ["nancy"])

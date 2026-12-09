@@ -78,7 +78,7 @@ class RedactionTests(unittest.TestCase):
 
         secret = "private-synthetic-archive-value"
         with tempfile.TemporaryDirectory() as tmp:
-            project = Path(tmp)
+            project = Path(tmp).resolve()
             (project / "source").write_text("fixture", encoding="utf-8")
             with patch.dict(os.environ, {"FIXTURE_VALUE": secret, "HAWKINS_REDACT_ENV": "FIXTURE_VALUE",
                                          "HAWKINS_SKILLS_DIR": tmp}):

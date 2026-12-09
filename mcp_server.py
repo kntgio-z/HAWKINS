@@ -23,6 +23,8 @@ from core.schema import (  # noqa: E402
     de_theme_text,
 )
 from core.translator import format_envelope_markdown, translate_prompt  # noqa: E402
+from core.capabilities import probe
+from core.config import load_config
 
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_INFO = {"name": "hawkins-middleman", "version": "2.0.0"}
@@ -100,6 +102,19 @@ TOOLS = [
     },
 ]
 
+# The host supplies observations; this server only renders plans and never selects a model itself.
+TOOLS[0]["inputSchema"]["properties"].update({
+    "project": {"type": "string", "description": "Project root for .hawkins/config.json; defaults to server cwd."},
+    "host": {"type": "string", "description": "Host skill layout; defaults to universal."},
+    "model": {"type": ["string", "null"], "description": "Task model override; null restores session inheritance."},
+    "subtask_models": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
+    "host_models": {"type": "object", "additionalProperties": False, "properties": {
+        "selection_supported": {"type": "boolean"},
+        "available_models": {"type": ["array", "null"], "items": {"type": "string"}},
+        "active_model": {"type": ["string", "null"]},
+    }},
+})
+
 ROLE_ALIASES = {
     "backend": "dustin",
     "architecture": "dustin",
@@ -166,7 +181,8 @@ def resolve_protocol(raw: str) -> str:
 
 
 def handle_request(
-    msg: dict[str, Any], *, default_output_mode: str = "adaptive", agents_path: Path | None = None
+    msg: dict[str, Any], *, default_output_mode: str = "adaptive", agents_path: Path | None = None,
+    project_root: Path | None = None,
 ) -> dict[str, Any] | None:
     if not isinstance(msg, dict) or not isinstance(msg.get("method"), str):
         return {"jsonrpc": "2.0", "id": None,
@@ -205,7 +221,11 @@ def handle_request(
         try:
             if name == "translate_prompt":
                 mode = args.get("output_mode") or default_output_mode
-                env = translate_prompt(args["prompt"], output_mode=mode)
+                project = Path(args.get("project", project_root or Path.cwd())).resolve()
+                registry = probe(project, args.get("host", "universal"))
+                selection = {key: args[key] for key in ("model", "subtask_models", "host_models") if key in args}
+                env = translate_prompt(args["prompt"], output_mode=mode,
+                                       config=load_config(project, registry=registry), registry=registry, **selection)
                 fmt = args.get("format", "json")
                 text = (
                     sanitize(format_envelope_markdown(env))

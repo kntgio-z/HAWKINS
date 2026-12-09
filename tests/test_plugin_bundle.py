@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from scripts.build_plugin import (
-    build, ROOT, SOURCES, RUNTIME_ENTRY, RUNTIME_SOURCES, MANIFESTS,
+    build, ROOT, SOURCES, RUNTIME_ENTRY, RUNTIME_SOURCES, MANIFESTS, LAUNCHER,
 )
 
 PLUGIN_FILES = set(SOURCES + RUNTIME_SOURCES + MANIFESTS) | {RUNTIME_ENTRY}
@@ -100,6 +100,30 @@ class PluginBundleTests(unittest.TestCase):
                     build(root, check=check)
                 self.assertEqual(extra.read_text(encoding="utf-8"), "keep")
                 self.assertEqual((bundle / "AGENTS.md").read_bytes(), original)
+
+    def test_launcher_accepts_lf_and_crlf_but_rejects_content_drift(self):
+        with TemporaryDirectory() as folder:
+            root = self.fixture(folder)
+            build(root)
+            launcher = root / "plugins/hawkins" / RUNTIME_ENTRY
+            for newline in (b"\n", b"\r\n"):
+                with self.subTest(newline=newline):
+                    launcher.write_bytes(LAUNCHER.replace(b"\n", newline))
+                    build(root, check=True)
+                    launcher.write_bytes(launcher.read_bytes().replace(b"SystemExit", b"RuntimeError"))
+                    with self.assertRaisesRegex(ValueError, "missing or stale"):
+                        build(root, check=True)
+
+    def test_other_payloads_keep_byte_comparisons(self):
+        with TemporaryDirectory() as folder:
+            root = self.fixture(folder)
+            for rel in (Path("workflow.py"), Path("assets/hawkins-logo.png")):
+                with self.subTest(rel=rel):
+                    (root / rel).write_bytes(b"synthetic\npayload\n")
+                    build(root)
+                    (root / "plugins/hawkins" / rel).write_bytes(b"synthetic\r\npayload\r\n")
+                    with self.assertRaisesRegex(ValueError, "missing or stale"):
+                        build(root, check=True)
 
     def test_redirected_payload_is_rejected(self):
         with TemporaryDirectory() as folder, TemporaryDirectory() as outside:

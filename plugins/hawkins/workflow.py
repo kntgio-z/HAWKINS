@@ -1,4 +1,4 @@
-"""Local, resumable workflow. Run from the project root with trusted commands only."""
+"""Optional recorder for interrupted, long-running or traceable work. Use trusted commands only."""
 import argparse
 from contextlib import closing
 import json
@@ -7,6 +7,8 @@ import sqlite3
 import sys
 
 from core.capabilities import guidance, probe, task_reviews
+from core.config import load_config
+from core.translator import translate_prompt
 from core.evidence import BOUNDARIES as CHECK_TYPES, manual_evidence, run_check, validate_evidence
 from core.redaction import DiagnosticParser, RedactionError, sanitize
 
@@ -32,7 +34,9 @@ def parser():
     advance.add_argument("--no-boundary", metavar="RATIONALE")
     advance.add_argument("--gap", action="append", default=[])
     advance.add_argument("--work", action="append", choices=("code", "ui"), default=[],
-                         help="declare applicable reviews during Plan, before implementation")
+                         help="declare baseline responsibilities during Plan")
+    advance.add_argument("--review", action="append", choices=("ui", "review", "debt"), default=[],
+                         help="select an optional host report during Plan; debt inventories are request-driven")
     check = actions.add_parser("check")
     check.add_argument("--file", action="append", required=True, dest="files")
     check.add_argument("--boundary", default="unit", choices=("unit", *BOUNDARIES))
@@ -66,8 +70,8 @@ def block(state, kind, reason):
 
 def companion_result(state, args):
     phase = "Verify" if args.source == "ui" else "Review"
-    if state["phase"] != phase or task_reviews(state).get(args.source) != "available":
-        raise ValueError("Record applicable detected companion results during " + phase + ".")
+    if state["phase"] != phase or args.source not in task_reviews(state):
+        raise ValueError("Record selected companion results during " + phase + ". Select reports with --review during Plan.")
     fields = [args.summary, *args.outstanding, *args.resolved, *args.deferred]
     if any(not field.strip() for field in fields):
         raise ValueError("Describe each reported finding and the result.")
@@ -94,13 +98,17 @@ def latest_report(state, source):
 
 def check_reviews(state, phase):
     for source, availability in task_reviews(state).items():
-        if phase != ("Verify" if source == "ui" else "Review") or availability != "available":
+        if phase not in (("Verify" if source == "ui" else "Review"), "Handoff"):
             continue
         report = latest_report(state, source)
-        if not report:
-            raise ValueError(f"Record a companion {source} result or its unavailability before completing {phase}.")
-        if report["outstanding"]:
+        previous = report or next((e for e in reversed(state["previous_evidence"])
+                                   if e.get("source") == source), {})
+        if previous.get("outstanding"):
             raise ValueError(f"Resolve blocking {source} findings before completing {phase}.")
+        if not report:
+            if availability == "available":
+                raise ValueError(f"Record a companion {source} result or its unavailability before completing {phase}.")
+            continue
         revisions = {e["revision"] for e in state["evidence"] if e["kind"] == "command"}
         if set(report["revisions"]) != revisions:
             raise ValueError(f"Record the {source} result against the current verified inputs.")
@@ -109,7 +117,7 @@ def check_reviews(state, phase):
 def review_gaps(state):
     for source, availability in task_reviews(state).items():
         report = latest_report(state, source)
-        if availability != "available":
+        if availability != "available" and not report:
             yield f"Companion {source} metadata {availability}. No host result captured."
         elif report.get("status") == "unavailable":
             yield f"Companion {source} unavailable: {report['summary']}"
@@ -121,13 +129,14 @@ def advance(state, args, root):
     phase = state["phase"]
     if args.phase != phase or not args.output.strip():
         raise ValueError("Supply the current phase and its completed output.")
-    if args.phase != "Plan" and (args.boundary or args.no_boundary or args.work):
+    if args.phase != "Plan" and (args.boundary or args.no_boundary or args.work or args.review):
         raise ValueError("Declare work and boundaries during Plan.")
     if phase == "Plan":
         if bool(args.boundary) == bool((args.no_boundary or "").strip()):
             raise ValueError("Declare required boundaries or give a no-boundary rationale.")
         state["boundaries"] = args.boundary
         state["work"] = args.work
+        state["reviews"] = args.review
         if args.no_boundary:
             state[LEDGER].append("Boundary unverified: " + args.no_boundary)
     if phase in ("Verify", "Review", "Handoff"):
@@ -209,6 +218,10 @@ def execute(args, root):
             state = json.loads(row[0])
         else:
             raise ValueError("Unknown task. Use start.")
+        state["config"] = load_config(root, registry=state["registry"])
+        route = translate_prompt(state["goal"], config=state["config"], registry=state["registry"])
+        state["protocol"] = route.protocol_id
+        state["category"] = route.request_category
         error = False
         if args.action == "status":
             if state["phase"] in ("Review", "Handoff", "Complete"):

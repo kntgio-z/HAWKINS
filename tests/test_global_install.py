@@ -66,7 +66,7 @@ class GlobalInstallTests(unittest.TestCase):
             expected = {
                 f"{host}/skills/hawkins/{file}"
                 for host in (".agents", ".claude")
-                for file in ("SKILL.md", "reference/setup.md", "reference/AGENTS.md")
+                for file in ("SKILL.md", "reference/setup.md", "reference/AGENTS.md", "reference/companion-review.md")
             }
             self.assertEqual({p.relative_to(home).as_posix() for p in home.rglob("*") if p.is_file()}, expected)
             guide = (home / ".agents/skills/hawkins/reference/AGENTS.md").read_text(encoding="utf-8")

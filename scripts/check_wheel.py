@@ -10,7 +10,7 @@ import venv
 def check(wheel: Path) -> None:
     wheel = wheel.resolve(strict=True)
     with tempfile.TemporaryDirectory() as temp:
-        root = Path(temp)
+        root = Path(temp).resolve()
         project = root / "project"
         project.mkdir()
         install = root / "venv"

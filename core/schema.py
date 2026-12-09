@@ -125,9 +125,9 @@ PROTOCOLS: dict[str, ProtocolSpec] = {
         hawkins_name="The Party",
         neutral_name="Full Cross-Functional Delivery",
         default_posture="coordinated-read-write",
-        summary="Coordinate all seven specialists on a cross-cutting change: agree on interfaces, split ownership, and verify the integrated result.",
+        summary="Select specialists by concrete deliverable for a cross-cutting change; work sequentially by default, agree on interfaces, and verify the integrated result.",
         deliverable="A single integrated outcome with verification evidence and explicit gaps.",
-        default_crew=("mike", "eleven", "dustin", "max", "nancy", "steve", "robin"),
+        default_crew=(),
     ),
     "the_upside_down": ProtocolSpec(
         id="the_upside_down",

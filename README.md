@@ -18,7 +18,7 @@ The shortest useful path is one owner, the requested change, relevant checks and
 
 Optional `.hawkins/config.json` switches control workflow cases, companions and individual features. Integrations are enabled by default and selected by task need. Subagents inherit the current model; explicit task/subtask choices produce validated native host plans, with unsupported or unknown choices reported before delegation. See [configuration, coverage and model examples](skills/hawkins/reference/setup.md#optional-integrations-and-models). Settings authorize no extra actions and preserve baseline safeguards.
 
-Current production assessment: **blocked pending release verification**. Routing and configuration-path fixes are implemented; see the [acceptance criteria and verification evidence](docs/production-readiness.md).
+Production checks passed on Python 3.10/3.12 for Windows and Linux. See the [verification handoff](docs/tickets/README.md#production-verification).
 
 ## Quick install
 

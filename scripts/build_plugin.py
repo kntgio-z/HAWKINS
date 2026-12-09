@@ -7,12 +7,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = (Path("AGENTS.md"), Path("assets/hawkins-logo.png"), Path("skills/hawkins/SKILL.md"),
-           Path("skills/hawkins/reference/setup.md"))
+           Path("skills/hawkins/reference/setup.md"), Path("docs/companion-review.md"))
 RUNTIME_SOURCES = (
     Path("workflow.json"), Path("workflow.py"), Path("hawkins_cli.py"),
     Path("setup_plugin.py"), Path("mcp_server.py"),
     *(Path("core") / name for name in (
-        "__init__.py", "adapters.py", "capabilities.py", "context_sizes.py",
+        "__init__.py", "adapters.py", "capabilities.py", "config.py", "models.py", "context_sizes.py",
         "context.py", "evidence.py", "redaction.py", "schema.py", "setup_qa.py", "translator.py",
     )),
 )
@@ -61,7 +61,10 @@ def build(root: Path = ROOT, *, check: bool = False) -> None:
     for rel, content in contents.items():
         destination = safe_path(bundle, rel)
         if check:
-            if not destination.is_file() or destination.read_bytes() != content:
+            actual = destination.read_bytes() if destination.is_file() else None
+            if rel == RUNTIME_ENTRY and actual is not None:
+                actual = actual.replace(b"\r\n", b"\n")
+            if actual != content:
                 raise ValueError(f"Plugin copy is missing or stale: {rel}; run scripts/build_plugin.py")
         else:
             destination.parent.mkdir(parents=True, exist_ok=True)

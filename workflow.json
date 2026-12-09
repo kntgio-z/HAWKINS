@@ -112,15 +112,7 @@
       "internal_name": "The Party",
       "neutral_name": "Full Cross-Functional Delivery",
       "default_posture": "coordinated-read-write",
-      "default_crew": [
-        "mike",
-        "eleven",
-        "dustin",
-        "max",
-        "nancy",
-        "steve",
-        "robin"
-      ]
+      "default_crew": []
     },
     {
       "id": "the_upside_down",

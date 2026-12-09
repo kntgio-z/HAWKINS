@@ -21,4 +21,4 @@ include = ["core*"]
 
 # The CLI resolves these canonical assets relative to the parent of core/.
 [tool.setuptools.package-data]
-core = ["../AGENTS.md", "../workflow.json", "../skills/hawkins/SKILL.md", "../skills/hawkins/reference/setup.md"]
+core = ["../AGENTS.md", "../workflow.json", "../skills/hawkins/SKILL.md", "../skills/hawkins/reference/setup.md", "../docs/companion-review.md"]

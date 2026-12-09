@@ -7,10 +7,10 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from core.adapters import SUPPORTED_TARGETS, render_targets
+from core.adapters import SKILL_ROOTS, SUPPORTED_TARGETS, render_bootstrap_skills, render_global_skills, render_targets
 from core.context import context_destination, resolve_context
 from core.context_sizes import GUIDES
-from core.schema import de_theme_text, parse_agents_md
+from core.schema import ROOT, build_specialist_instructions, de_theme_text, parse_agents_md
 
 
 class ContextTests(unittest.TestCase):
@@ -111,3 +111,37 @@ class ContextTests(unittest.TestCase):
         for targets in (["all"], ["codex", "universal"], ["codex", "opencode"]):
             self.assertEqual(render_targets(targets)[Path("AGENTS.md")], canonical)
         self.assertEqual(set(SUPPORTED_TARGETS), set(GUIDES))
+
+    def test_companion_detail_is_reachable_without_loading_it_by_default(self):
+        source = (ROOT / "docs/companion-review.md").read_text(encoding="utf-8")
+        expected = source.replace("(../skills/hawkins/reference/setup.md#optional-integrations-and-models)",
+                                  "(setup.md#optional-integrations-and-models)")
+        for target, root in SKILL_ROOTS.items():
+            reference = Path(root) / "hawkins/reference/companion-review.md"
+            for render in (render_targets, render_bootstrap_skills):
+                with self.subTest(target=target, renderer=render.__name__):
+                    files = render([target])
+                    self.assertEqual(files[reference], expected)
+                    self.assertIn(reference.with_name("setup.md"), files)
+                    self.assertNotIn("| Role | Ponytail responsibility |", files[Path(GUIDES[target])])
+        for target in ("codex", "claude"):
+            files = render_global_skills([target])
+            self.assertEqual(files[Path(SKILL_ROOTS[target]) / "hawkins/reference/companion-review.md"], expected)
+        for target in ("universal", "mcp"):
+            files = render_targets([target])
+            self.assertEqual(files[Path(".hawkins/reference/companion-review.md")], expected)
+
+    def test_essential_rules_remain_in_guides_and_specialist_instructions(self):
+        for mode in ("adaptive", "neutral", "themed"):
+            for target, guide_path in GUIDES.items():
+                if guide_path:
+                    guide = render_targets([target], output_mode=mode)[Path(guide_path)]
+                    with self.subTest(mode=mode, target=target):
+                        for rule in ("explicit authorization", "Preserve freshness", "call self-review self-review",
+                                     "redact sensitive output", "unresolved blocker", "read-only"):
+                            self.assertIn(rule, guide)
+            for role in parse_agents_md()["specialists"]:
+                instructions = build_specialist_instructions(role, output_mode=mode)
+                self.assertIn("Do not spawn agents", instructions)
+                self.assertIn("interrupted-command recovery", instructions)
+                self.assertIn("human merge/release controls", instructions)

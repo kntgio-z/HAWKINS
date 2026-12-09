@@ -1,5 +1,7 @@
 # Set up HAWKINS
 
+HAWKINS is a simple engineering workflow: start with one owner and relevant checks. Project context and specialist profiles are optional. Routine tasks use a short handoff; choose the [resumable recorder](README.md#resuming-a-task-and-recording-evidence) when interruption or traceability warrants it. For contributions, reuse existing capabilities and explain a concrete unmet need before adding dependencies, abstractions or mandatory steps; use the existing review rather than new bookkeeping.
+
 ## Plugin installation
 
 Install one HAWKINS plugin with a single front-door skill. Clone this checkout outside your application repository. These commands use the local checkout, including changes that have not been published yet.
@@ -151,6 +153,8 @@ hawkins --init --answers answers.json --apply
 Store project facts, never credentials, in answers or `.hawkins.md`. `--answers` fills supplied fields and defaults the rest without questions. Review existing context before refreshing; CLI refresh regenerates it from the current inputs, so supply saved custom settings you want to retain.
 
 ## Without installing the CLI
+
+Optional integration switches and task model choices use `.hawkins/config.json`. All integrations are enabled by default, with task applicability deciding which actions are selected. See the canonical [configuration, coverage and model examples](skills/hawkins/reference/setup.md#optional-integrations-and-models), which also ships with the installed skill. The CLI and MCP read the same settings; toggles preserve baseline safety and existing blockers. Model choices are validated host plans, with active parent/session inheritance by default.
 
 Run from the HAWKINS checkout, replacing the project path:
 

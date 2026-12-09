@@ -139,8 +139,9 @@ class TranslatorMiddlemanTests(unittest.TestCase):
         env = translate_prompt(prompt)
         self.assertFalse(env.user_used_theme)
         self.assertEqual(env.protocol_id, "the_party")
-        self.assertEqual(env.crew_size, "full")
-        self.assertEqual(len(env.assignments), 7)
+        self.assertEqual(env.crew_size, "focused")
+        self.assertEqual([role.role_id for role in env.assignments],
+                         ["eleven", "dustin", "max", "nancy", "robin", "steve"])
         self.assertEqual(env.effective_output_voice, "neutral")
 
     def test_explicit_hawkins_prompt_adaptive_vs_strict_neutral(self):
@@ -170,7 +171,7 @@ class TranslatorMiddlemanTests(unittest.TestCase):
                         env = translate_prompt(f"{sigil}hawkins:{role}{suffix}")
                         if role == "hopper" and suffix:
                             self.assertEqual({a.role_id for a in env.assignments},
-                                             {"mike", "eleven", "dustin", "max", "nancy", "steve", "robin"})
+                                             {"dustin", "max", "nancy"})
                             self.assertTrue(env.requires_handoffs)
                             continue
                         self.assertEqual([a.role_id for a in env.assignments], [role])

@@ -26,15 +26,17 @@ class CompanionWorkflowTests(unittest.TestCase):
         self.assertEqual(proc.returncode, code, (proc.stdout, proc.stderr))
         return json.loads(proc.stdout)
 
-    def begin(self, *markers, work=True):
+    def begin(self, *markers, work=True, reviews=()):
         for name in markers:
             marker = self.root / name / "SKILL.md"
             marker.parent.mkdir()
-            marker.write_text(f"---\nname: {name}\n---\n", encoding="utf-8")
+            body = "\n| `audit [target]` | Evaluate | Technical checks |\n" if name == "impeccable" else ""
+            marker.write_text(f"---\nname: {name}\n---\n{body}", encoding="utf-8")
         self.run_cli("start", "--goal", "Improve save button")
         self.run_cli("advance", "Discover", "Read the page")
         return self.run_cli("advance", "Plan", "Check the page", "--boundary", "filesystem",
-                            *(("--work", "ui") if work else ()))
+                            *(("--work", "ui") if work else ()),
+                            *(arg for source in reviews for arg in ("--review", source)))
 
     def check_page(self):
         return self.run_cli("check", "--file", "page.html", "--boundary", "filesystem", "--",
@@ -42,7 +44,8 @@ class CompanionWorkflowTests(unittest.TestCase):
 
     def test_detected_companions_gate_review_and_preserve_outstanding_items_across_retry(self):
         (self.root / "DESIGN.md").write_text("Responsive buttons")
-        state = self.begin("impeccable", "ponytail-review", "ponytail-debt")
+        state = self.begin("impeccable", "ponytail-review", "ponytail-debt",
+                           reviews=("ui", "review", "debt"))
         self.assertIn("DESIGN.md", str(state["guidance"]))
         self.assertIn("shared rule 1", str(state["guidance"]))
         self.run_cli("advance", "Execute", "Updated button")
@@ -72,7 +75,7 @@ class CompanionWorkflowTests(unittest.TestCase):
         self.assertIn("Captured focus ring", str(state["evidence"]))
 
     def test_metadata_without_host_execution_qualifies_completion(self):
-        state = self.begin("impeccable")
+        state = self.begin("impeccable", reviews=("ui",))
         self.assertIn("/impeccable init", str(state["guidance"]))
         self.run_cli("advance", "Execute", "Read page")
         self.check_page()
@@ -85,7 +88,7 @@ class CompanionWorkflowTests(unittest.TestCase):
         self.run_cli("advance", "Review", "Manual review")
         state = self.run_cli("advance", "Handoff", "Qualified report")
         self.assertIn("Host did not deliver a hook", str(state[LEDGER]))
-        self.assertIn("debt metadata unavailable", str(state[LEDGER]))
+        self.assertNotIn("debt metadata", str(state[LEDGER]))
 
     def test_verified_ui_file_activates_fallback_without_explicit_scope(self):
         state = self.begin(work=False)
@@ -96,4 +99,42 @@ class CompanionWorkflowTests(unittest.TestCase):
         self.run_cli("advance", "Verify", "File checked")
         self.run_cli("advance", "Review", "Read changes")
         state = self.run_cli("advance", "Handoff", "Manual checks")
-        self.assertIn("ui metadata unavailable", str(state[LEDGER]))
+        self.assertFalse(state[LEDGER])
+
+    def test_installed_metadata_does_not_select_reports(self):
+        self.begin("impeccable", "ponytail-review", "ponytail-debt")
+        self.run_cli("advance", "Execute", "Inspected page")
+        self.check_page()
+        self.run_cli("advance", "Verify", "File checked")
+        self.run_cli("advance", "Review", "Self-reviewed flow and callers")
+        state = self.run_cli("advance", "Handoff", "Relevant checks complete")
+        self.assertEqual(state["phase"], "Complete")
+        self.assertFalse(state[LEDGER])
+        self.assertFalse(any(record.get("source") for record in state["evidence"]))
+
+    def test_selected_unavailable_debt_reports_gap_without_unrelated_ui_gap(self):
+        self.begin(reviews=("debt",))
+        self.run_cli("advance", "Execute", "Read markers")
+        self.check_page()
+        self.run_cli("advance", "Verify", "Checked page")
+        self.run_cli("companion", "debt", "unavailable", "Inventory tool absent; inspected markers directly")
+        self.run_cli("advance", "Review", "Built-in inventory")
+        state = self.run_cli("advance", "Handoff", "Qualified inventory")
+        self.assertIn("Inventory tool absent", str(state[LEDGER]))
+        self.assertNotIn("ui metadata", str(state[LEDGER]))
+
+    def test_selected_review_requires_report_against_current_inputs(self):
+        self.begin("ponytail-review", reviews=("review",))
+        self.run_cli("advance", "Execute", "Read page")
+        self.check_page()
+        self.run_cli("advance", "Verify", "Checked file")
+        self.run_cli("companion", "review", "reviewed", "Self-review of initial inputs")
+        self.run_cli("reverify")
+        (self.root / "page.html").write_text("<button>Save changes</button>", encoding="utf-8")
+        self.check_page()
+        self.run_cli("advance", "Verify", "Checked new inputs")
+        state = self.run_cli("advance", "Review", "Old report", code=1)
+        self.assertIn("Record a companion review", state["blocked"]["reason"])
+        self.run_cli("retry", "Inspected current inputs")
+        self.run_cli("companion", "review", "reviewed", "Self-reviewed new inputs")
+        self.run_cli("advance", "Review", "Current report")

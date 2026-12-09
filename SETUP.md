@@ -1,6 +1,6 @@
 # Set up HAWKINS
 
-HAWKINS is a simple engineering workflow: start with one owner and relevant checks. Project context and specialist profiles are optional. Routine tasks use a short handoff; choose the [resumable recorder](README.md#resuming-a-task-and-recording-evidence) when interruption or traceability warrants it. For contributions, reuse existing capabilities and explain a concrete unmet need before adding dependencies, abstractions or mandatory steps; use the existing review rather than new bookkeeping.
+HAWKINS is a simple engineering workflow: start with one owner and relevant checks. Project context and specialist profiles are optional. Routine tasks use a short handoff; choose the [resumable recorder](docs/usage.md#resuming-a-task-and-recording-evidence) when interruption or traceability warrants it. For contributions, reuse existing capabilities and explain a concrete unmet need before adding dependencies, abstractions or mandatory steps; use the existing review rather than new bookkeeping.
 
 ## Plugin installation
 

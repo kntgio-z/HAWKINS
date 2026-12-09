@@ -26,7 +26,7 @@
 | Voice and local workflow | Show computed defaults and honor requested overrides | `output_mode`, `include_workflow` |
 | Apply or cancel | After preview | Explicit apply or stop |
 
-For host-specific discovery and permissions see [harness validation](harness-validation.md). For the upstream context lookup and the pinned Impeccable implementation see [Impeccable init](impeccable-init.md).
+For host-specific discovery and permissions see [harness validation](harness-validation.md). For the upstream context lookup and the pinned Impeccable implementation see [Impeccable init](../impeccable-init.md).
 
 ## Installation and recovery with the updated CLI
 

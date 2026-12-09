@@ -1,6 +1,6 @@
 # Harness validation
 
-Reviewed 2026-12-08. This comparison covers the ten project targets in the installer. Each row identifies what the installer writes, which behavior the host documents, and where an operator still needs to check the running host. The `all` selector combines targets. For installation commands and the complete file inventory, see [setup](../SETUP.md), [supported targets](../README.md#supported-targets), and the [adapter implementations](../core/adapters.py).
+Reviewed 2026-12-08. This comparison covers the ten project targets in the installer. Each row identifies what the installer writes, which behavior the host documents, and where an operator still needs to check the running host. The `all` selector combines targets. For installation commands and the complete file inventory, see [setup](../../SETUP.md), [supported targets](../../README.md#supported-targets), and the [adapter implementations](../../core/adapters.py).
 
 | Project target | Generated entry point | Documented support and constraint |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Reviewed 2026-12-08. This comparison covers the ten project targets in the insta
 | `opencode` | `AGENTS.md`, `.opencode/agents/*.md`, `.opencode/skills/hawkins/` | **Verified on 2.3.2.** The Markdown loader recognizes the generated legacy profile, decodes its singular `permission` mapping and migrates it to native permission rules. Keep each profile in one schema. Mixing native fields with legacy ones can change which decoder runs. [Pinned Markdown loader](https://github.com/anomalyco/opencode/blob/c0ad18b402eb2827fc1ee71c171b1177b3fc02d1/packages/core/src/config/plugin/agent.ts) · [Pinned legacy agent schema](https://github.com/anomalyco/opencode/blob/c0ad18b402eb2827fc1ee71c171b1177b3fc02d1/packages/core/src/v1/config/agent.ts) |
 | `windsurf` | `.windsurf/rules/hawkins.md`, `.windsurf/skills/hawkins/` | The vendor's current Devin Local guide documents imports from both legacy Windsurf directories. The adapter emits an always-on rule and a skill. Role requests run through those instructions unless the host independently provides delegation. [Devin Local rules and skill scopes](https://docs.devin.ai/desktop/devin-local/customizations) |
 | `antigravity` | `.agents/agents/*.md`, `.agents/rules/AGENTS.md`, `.agents/skills/*/SKILL.md` | Workspace init creates a coordinator skill and seven specialist skills. The seven specialist profiles declare `subagent: true` for delegation. Verify discovery in the running host with `/agents` and `/agy-customizations`. [Google workspace discovery](https://antigravity.google/docs/customization-discovery/) · [Google custom subagents](https://antigravity.google/docs/subagents/) |
-| `universal` | `AGENTS.md`, workflow skill and local Python runtime | A compatible host can read the project guide. Running the phase checks and saving evidence requires a Python process and a writable local database. The instructions alone provide neither an agent registry nor a permission boundary. [AGENTS.md specification](https://agents.md/) · [Local workflow](../README.md#how-it-works) |
+| `universal` | `AGENTS.md`, workflow skill and local Python runtime | A compatible host can read the project guide. Running the phase checks and saving evidence requires a Python process and a writable local database. The instructions alone provide neither an agent registry nor a permission boundary. [AGENTS.md specification](https://agents.md/) · [Local workflow](../../README.md#how-it-works) |
 | `mcp` | `.hawkins/mcp_server.py` and `.hawkins/mcp-config.example.json` | A stdio client launches the server and exchanges JSON-RPC messages over its pipes. The example requires a client configuration that can resolve Python and the script. Tool discovery and calling those tools are separate from native agent discovery. [MCP stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) |
 
 ## Checking an installation
@@ -21,7 +21,7 @@ Reviewed 2026-12-08. This comparison covers the ten project targets in the insta
 2. Open the host's skills or agents list. For example, after a Claude project install, check that the QA profile appears in `/agents`, request a read-only review, and confirm the host identifies the delegated agent. A plausible review in the main chat proves only that the instructions were usable.
 3. For a read-only role, inspect the effective tools or sandbox in the child session. Record whether the host enforces restrictions or the role depends on written instructions. For MCP, check that the client connects and can list the server's tools.
 
-The Codex and Claude plugin catalogs ship one front-door skill. Project initialization installs host-specific profiles where the adapter supports them. The standalone user installation for those two hosts supplies the skill without project profiles or the Python runtime. Role suffixes such as `/hawkins:nancy` are project routing shorthand. Host command registration, separate agent execution and permission enforcement each require their own observation. [Installation scopes](../SETUP.md)
+The Codex and Claude plugin catalogs ship one front-door skill. Project initialization installs host-specific profiles where the adapter supports them. The standalone user installation for those two hosts supplies the skill without project profiles or the Python runtime. Role suffixes such as `/hawkins:nancy` are project routing shorthand. Host command registration, separate agent execution and permission enforcement each require their own observation. [Installation scopes](../../SETUP.md)
 
 ## Live command evidence
 
@@ -29,13 +29,13 @@ On Windows, `opencode --version` reported 2.3.2. In a temporary project with fre
 
 Version probes also found Codex CLI 0.174.0-alpha.17 and Claude Code 2.1.207. Claude's CLI `agents` command manages background sessions. The interactive `/agents` discovery check remains open. The VS Code Copilot shim reported that the CLI was missing. The command search found no `cursor`, `cursor-agent`, `gemini`, `windsurf` or `agy` on PATH. These results describe this shell only.
 
-The [host contract tests](../tests/test_host_contract.py) separately exercise generated files, catalog contents and repeat installation.
+The [host contract tests](../../tests/test_host_contract.py) separately exercise generated files, catalog contents and repeat installation.
 
 ### Follow-up live checks
 
 In a freshly initialized temporary Git repository, Codex CLI ran `$hopper` read-only. Its event stream recorded a failed ephemeral child spawn, a retry with a child thread ID, and a completed wait containing that child's answer. Codex warned that it had disabled untrusted project-local configuration. This verifies a delegated handoff under those trust settings. The event did not identify the generated native QA profile as the source of the child's instructions.
 
-The [opt-in delegation test](../tests/test_codex_delegation.py) runs both coordinator skills against separate scratch repositories. Set `HAWKINS_TEST_CODEX=1` in a signed-in CLI environment and run `python -B -m unittest discover -s tests -p test_codex_delegation.py -v`. It matches the child ID from a real spawn to a completed wait containing that child's message.
+The [opt-in delegation test](../../tests/test_codex_delegation.py) runs both coordinator skills against separate scratch repositories. Set `HAWKINS_TEST_CODEX=1` in a signed-in CLI environment and run `python -B -m unittest discover -s tests -p test_codex_delegation.py -v`. It matches the child ID from a real spawn to a completed wait containing that child's message.
 
 The signed-in Codex test passed in 357 seconds. Both `$hawkins` and `$hopper` received a completed child response. The test verifies handoff events; it does not attest to which native agent profile supplied the instructions.
 

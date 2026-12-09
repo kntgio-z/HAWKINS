@@ -6,15 +6,15 @@ Start with one owner, sequential work and the narrowest meaningful checks. Add s
 
 | Completed work | Status | Retained outcome | Canonical guidance or evidence |
 | --- | --- | --- | --- |
-| WF-001: Windows payload check | Complete | Equivalent launcher line endings pass while drift and path restrictions remain | [Builder and regression checks](../../tests/test_plugin_bundle.py) |
-| WF-002: Scope-aware routing | Complete | Narrow task scope takes precedence over broad delivery keywords | [Routing examples](../../README.md#routing-examples) |
-| WF-003: Proportionate evidence | Complete | Routine work uses a short handoff; interrupted work retains the recorder | [Routine work](../../README.md#routine-work) and [recovery](../../README.md#resuming-a-task-and-recording-evidence) |
-| WF-004: Task-selected companion reports | Complete | Relevant reports are selected by task need; blockers survive opt-outs | [Companion review guidance](../companion-review.md) |
+| WF-001: Windows payload check | Complete | Equivalent launcher line endings pass while drift and path restrictions remain | [Builder and regression checks](../../../tests/test_plugin_bundle.py) |
+| WF-002: Scope-aware routing | Complete | Narrow task scope takes precedence over broad delivery keywords | [Routing examples](../../../README.md#routing-examples) |
+| WF-003: Proportionate evidence | Complete | Routine work uses a short handoff; interrupted work retains the recorder | [Routine work](../../../docs/usage.md#routine-work) and [recovery](../../../docs/usage.md#resuming-a-task-and-recording-evidence) |
+| WF-004: Task-selected companion reports | Complete | Relevant reports are selected by task need; blockers survive opt-outs | [Companion review guidance](../../companion-review.md) |
 | WF-005: Lean default context | Complete | Essential rules remain in default guides and details resolve on demand | [Context measurements](../context-size.md) |
-| WF-006: Measure real outcomes | Complete | Recording guidance and honest observations remain separate from benefit claims | [Comparison baseline](../../benchmarks/README.md#repository-task-comparison-wf-006) |
-| WF-007: Configurable feature integration | Complete | Enabled defaults remain subject to scope, configuration and authorization | [Configuration and coverage](../../skills/hawkins/reference/setup.md#optional-integrations-and-models) |
-| WF-008: Per-task model choice | Complete | Inheritance is the default; overrides require validated native host support | [Model selection](../../skills/hawkins/reference/setup.md#per-task-model-choice) |
-| WF-009: Simple engineering workflow | Complete | Use the smallest complete change while preserving safety and human control | [Engineering rules](../../AGENTS.md#shared-rules) |
+| WF-006: Measure real outcomes | Complete | Recording guidance and honest observations remain separate from benefit claims | [Comparison baseline](../../../benchmarks/README.md#repository-task-comparison-wf-006) |
+| WF-007: Configurable feature integration | Complete | Enabled defaults remain subject to scope, configuration and authorization | [Configuration and coverage](../../../skills/hawkins/reference/setup.md#optional-integrations-and-models) |
+| WF-008: Per-task model choice | Complete | Inheritance is the default; overrides require validated native host support | [Model selection](../../../skills/hawkins/reference/setup.md#per-task-model-choice) |
+| WF-009: Simple engineering workflow | Complete | Use the smallest complete change while preserving safety and human control | [Engineering rules](../../../AGENTS.md#shared-rules) |
 
 All nine work items are complete. WF-005 reduced default guide bodies and shipped on-demand references; WF-007 established optional configuration and coverage; WF-008 adds validated task/subtask model plans with inheritance by default. WF-006 adds outcome-recording guidance, two retrospective observations and a user-agreed matched repository-task baseline. Both earlier batches remain unaccepted: zero successful deliveries or completed matched pairs are counted, and additional automation is deferred. No productivity gain is established. Shared schema, adapter, instruction and generated-payload changes retained one integration owner.
 
@@ -69,9 +69,9 @@ The completed run plus the corrected-fixture rerun provide passing evidence for 
 
 ## WF-006 handoff
 
-9 December 2026. Outcome guidance and the [observational report](../../benchmarks/results/v1.0.0.md#repository-task-observations-wf-006) are complete. The user explicitly kept both prior batches unaccepted and agreed three matched real repository-task comparisons before considering automation benefits. Two retrospective observations are recorded; accepted deliveries and matched pairs remain zero. Task effort/time/cost are unknown, historical failures remain visible, and no comparison was started or scheduled. Additional automation is deferred.
+9 December 2026. Outcome guidance and the [observational report](../../../benchmarks/results/v1.0.0.md#repository-task-observations-wf-006) are complete. The user explicitly kept both prior batches unaccepted and agreed three matched real repository-task comparisons before considering automation benefits. Two retrospective observations are recorded; accepted deliveries and matched pairs remain zero. Task effort/time/cost are unknown, historical failures remain visible, and no comparison was started or scheduled. Additional automation is deferred.
 
-Lead wrote and self-reviewed five existing pages. The [outcome guidance](../../README.md#recording-real-task-outcomes), [agreed baseline](../../benchmarks/README.md#repository-task-comparison-wf-006) and observational report retain the enduring guidance and records after ticket retirement. Original checks passed for the routine README example, five-page links/anchors and observational facts, unchanged historical scoreboard and whitespace. Reviewed sources were the earlier ticket handoffs, WF-009 evidence, local recorder task `wf-001-004` and the historical benchmark report/scoreboard. The previous runtime evidence remains historical; no delivery gain was inferred.
+Lead wrote and self-reviewed five existing pages. The [outcome guidance](../../../docs/usage.md#recording-real-task-outcomes), [agreed baseline](../../../benchmarks/README.md#repository-task-comparison-wf-006) and observational report retain the enduring guidance and records after ticket retirement. Original checks passed for the routine README example, five-page links/anchors and observational facts, unchanged historical scoreboard and whitespace. Reviewed sources were the earlier ticket handoffs, WF-009 evidence, local recorder task `wf-001-004` and the historical benchmark report/scoreboard. The previous runtime evidence remains historical; no delivery gain was inferred.
 
 **Skipped / Not Checked / Known Risks:** No accepted-delivery sample, matched runs, task-wide time/effort or billing evidence; no independent editorial review. Full runtime tests, historical calibration and live hosts were not rerun for this prose-only change. No productivity improvement is claimed.
 

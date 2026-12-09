@@ -23,16 +23,16 @@ The Next.js/NestJS/Flutter example describes a possible application team. It is 
 
 | Guide principle | Current implementation and limit | Simple decision |
 | --- | --- | --- |
-| One coordinator, specialists as needed | [Instructions](../AGENTS.md) allow direct trivial work, but also require every specialist for cross-functional work. [Routing](../core/translator.py) can produce that full crew from keywords. | Keep the coordinator; select specialists by concrete deliverable. |
+| One coordinator, specialists as needed | [Instructions](../../AGENTS.md) allow direct trivial work, but also require every specialist for cross-functional work. [Routing](../../core/translator.py) can produce that full crew from keywords. | Keep the coordinator; select specialists by concrete deliverable. |
 | Clear task contract and ownership | The translator emits a goal, invariants, proof question and handoff template. These are guidance, not a scheduler or a file ownership lock. | Keep a short brief in the task or PR. |
 | Isolate concurrent edits | Instructions describe ownership and isolation. The router does not create branches or worktrees. | Work sequentially by default; isolate parallel writers. Read-only reviewers can share the checkout. |
-| Reproducible verification | [Evidence capture](../core/evidence.py) executes explicit commands, records exit/output and fingerprints declared files. It rejects stale, failed, flagged skipped or mocked evidence. It does not discover every relevant input or judge test quality. | Keep commands and actual results. Use the recorder where resumability helps. |
+| Reproducible verification | [Evidence capture](../../core/evidence.py) executes explicit commands, records exit/output and fingerprints declared files. It rejects stale, failed, flagged skipped or mocked evidence. It does not discover every relevant input or judge test quality. | Keep commands and actual results. Use the recorder where resumability helps. |
 | Independent review | A Review phase and companion reports exist, but do not establish a separate reviewer identity or prove independence. | Identify who reviewed; call self-review self-review. |
-| CI and protected integration | [CI](../.github/workflows/ci.yml) installs the package, checks a wheel, runs tests and checks the plugin payload on Python 3.10/3.12. Remote branch rules and release approvals are not established by these files. | Use existing CI and hosting controls; do not build a second merge gate. |
-| Permission boundaries | [Adapters](../core/adapters.py) emit some native sandbox/tool restrictions. Other restrictions remain instructions; support varies by host. The [harness report](harness-validation.md) distinguishes these cases. | Inspect the selected host's effective permissions. A role title is not a security boundary. |
-| Durable context | [Context resolution](../core/context.py) supports local and explicitly configured external context. | Keep one authoritative project context; avoid extra memory infrastructure. |
-| Optional tools | [Capability detection](../core/capabilities.py) reads skill metadata. For applicable work, detected companions require a result or an unavailability record before completion. No companion is executed by detection. | Tool discovery should inform choices; task scope should determine required reviews. |
-| Measure before expanding | The [benchmark archive](../benchmarks/results/v1.0.0.md) records zero observed participant runs and pending comparative sign-off. | Do not claim team size, cost or delivery gains from preparation and evaluator calibration. |
+| CI and protected integration | [CI](../../.github/workflows/ci.yml) installs the package, checks a wheel, runs tests and checks the plugin payload on Python 3.10/3.12. Remote branch rules and release approvals are not established by these files. | Use existing CI and hosting controls; do not build a second merge gate. |
+| Permission boundaries | [Adapters](../../core/adapters.py) emit some native sandbox/tool restrictions. Other restrictions remain instructions; support varies by host. The [harness report](harness-validation.md) distinguishes these cases. | Inspect the selected host's effective permissions. A role title is not a security boundary. |
+| Durable context | [Context resolution](../../core/context.py) supports local and explicitly configured external context. | Keep one authoritative project context; avoid extra memory infrastructure. |
+| Optional tools | [Capability detection](../../core/capabilities.py) reads skill metadata. For applicable work, detected companions require a result or an unavailability record before completion. No companion is executed by detection. | Tool discovery should inform choices; task scope should determine required reviews. |
+| Measure before expanding | The [benchmark archive](../../benchmarks/results/v1.0.0.md) records zero observed participant runs and pending comparative sign-off. | Do not claim team size, cost or delivery gains from preparation and evaluator calibration. |
 
 The important distinction is between **instructions**, **local records**, and **enforced controls**. The CLI can enforce its own phase transitions. It cannot force an agent to use it, ensure a complete test plan, enforce another host's tools, or protect a remote merge.
 
@@ -65,7 +65,7 @@ For this task, one read-only runtime reviewer supplied implementation findings; 
 
 ### Must fix
 
-1. **The bundle check rejects a Windows checkout for line endings.** ([scripts/build_plugin.py:21,59–65](../scripts/build_plugin.py))
+1. **The bundle check rejects a Windows checkout for line endings.** ([scripts/build_plugin.py:21,59–65](../../scripts/build_plugin.py))
 
    **What this is:** The builder compares the generated launcher with an embedded byte string to detect package drift.
 
@@ -77,7 +77,7 @@ For this task, one read-only runtime reviewer supplied implementation findings; 
 
 ### Should fix
 
-2. **A task's wording can expand it into a full team.** ([core/translator.py:50,249–257,393–397](../core/translator.py); [AGENTS.md:58,69,76](../AGENTS.md))
+2. **A task's wording can expand it into a full team.** ([core/translator.py:50,249–257,393–397](../../core/translator.py); [AGENTS.md:58,69,76](../../AGENTS.md))
 
    **What this is:** Keyword rules choose a protocol and generate role assignments.
 
@@ -87,7 +87,7 @@ For this task, one read-only runtime reviewer supplied implementation findings; 
 
    **If we skip it:** A host following the brief can spend time on unrelated planning, UI, security, release and documentation handoffs for one test.
 
-3. **Small tasks inherit a persistent six-phase ceremony.** ([AGENTS.md:100](../AGENTS.md); [workflow.py:13,120–139](../workflow.py))
+3. **Small tasks inherit a persistent six-phase ceremony.** ([AGENTS.md:100](../../AGENTS.md); [workflow.py:13,120–139](../../workflow.py))
 
    **What this is:** The local CLI saves progress and gates Discover, Plan, Execute, Verify, Review and Handoff.
 
@@ -97,7 +97,7 @@ For this task, one read-only runtime reviewer supplied implementation findings; 
 
    **If we skip it:** Every small change pays bookkeeping cost. Keep SQLite, freshness checks and interrupted-command recovery for users who need them; replacing the storage engine would miss the problem.
 
-4. **Detected optional tools create required reports.** ([core/capabilities.py:73–90](../core/capabilities.py); [workflow.py:95–106](../workflow.py))
+4. **Detected optional tools create required reports.** ([core/capabilities.py:73–90](../../core/capabilities.py); [workflow.py:95–106](../../workflow.py))
 
    **What this is:** Metadata detection selects applicable UI, review and debt companions. The CLI records host-reported results.
 
@@ -109,7 +109,7 @@ For this task, one read-only runtime reviewer supplied implementation findings; 
 
 ### What should stay
 
-- **No runtime dependencies:** [pyproject.toml](../pyproject.toml) declares none. Adding an agent framework would need a concrete unmet requirement.
+- **No runtime dependencies:** [pyproject.toml](../../pyproject.toml) declares none. Adding an agent framework would need a concrete unmet requirement.
 - **Safe installation and recovery:** Conflict checks, path restrictions, explicit application, redaction and interrupted-command handling protect real writes. Simplification must preserve them.
 - **Generated plugin payloads:** Copies under `plugins/hawkins` serve distribution. The allowlisted builder and CI check make them generated artifacts, not separately maintained implementations. Fix the line-ending defect rather than deleting the drift check.
 - **Host adapters:** Ten targets are advertised product scope. A single team needs one target, but that does not prove the other adapters are unused. Freeze expansion until demand justifies more support.

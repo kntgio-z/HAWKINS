@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class DocumentationTests(unittest.TestCase):
     def test_routine_documentation_example_without_recorder(self):
-        section = (ROOT / "README.md").read_text(encoding="utf-8").split(
+        section = (ROOT / "docs" / "usage.md").read_text(encoding="utf-8").split(
             "## Routine work", 1)[1].split("## Resuming a task", 1)[0]
         command = re.search(r"```sh\n(.+?)\n```", section, re.S)[1]
         args = shlex.split(command)
@@ -47,8 +47,8 @@ class DocumentationTests(unittest.TestCase):
                 self.assertEqual(result.protocol_id, resolve_protocol(alias))
                 self.assertEqual([role.role_id for role in result.assignments], crew.split(", "))
 
-    def test_readme_walkthrough_and_evidence(self):
-        section = (ROOT / "README.md").read_text(encoding="utf-8").split(
+    def test_usage_walkthrough_and_evidence(self):
+        section = (ROOT / "docs" / "usage.md").read_text(encoding="utf-8").split(
             "## Resuming a task and recording evidence", 1
         )[1]
         commands = re.search(r"```sh\n(.+?)\n```", section, re.S)[1].splitlines()
